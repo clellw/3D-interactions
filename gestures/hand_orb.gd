@@ -147,7 +147,7 @@ var _aim_history : Array = []    # [ [time, finger direction, aim point, aim poi
 var _velocity : Vector3
 var _fly_time : float = 0.0
 var _crushed : bool = false      # crush effect already played?
-var _merging : bool = false      # being merged into a big fireball (clap)?
+var _merging : bool = false      # melting into a death ball (DeathBall)?
 var _merge_point : Vector3
 
 # Aiming state. The direction is computed in _process (from the joints), the
@@ -300,13 +300,8 @@ func can_imbue() -> bool:
 	return mode == Mode.CUPPED and not _merging
 
 
-## True when the fireball sits on a flat hand: ready for a clap (FireballClap).
-func is_flat() -> bool:
-	return mode == Mode.FLAT and not _merging
-
-
-## Called by FireballClap: the fireball leaves the hand, flies into `point`
-## (where the palms met), shrinks and disappears into the big fireball.
+## Called by DeathBall: the fireball leaves the hand, flies into `point`
+## (above the raised fingertip), shrinks and melts into the big fireball.
 func merge_into(point : Vector3) -> void:
 	_merging = true
 	_merge_point = point
@@ -330,7 +325,7 @@ func _process(delta : float) -> void:
 		return
 
 	if _merging:
-		# Fly into the clap point while shrinking (_scale_goal is 0).
+		# Fly to the fingertip while shrinking (_scale_goal is 0).
 		global_position = global_position.lerp(_merge_point, 1.0 - exp(-25.0 * delta))
 		_update_visual(delta)
 		if _scale_now <= 0.001:

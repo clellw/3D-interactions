@@ -169,10 +169,10 @@ func has_active_orb() -> bool:
 ## while holding it must not create a fireball. The PickupHandler3D nodes
 ## register in the "pickup_handlers" group; without any, this is always false.
 func _is_hand_holding_something() -> bool:
-	# Also busy while a big fireball is held (FireballClap): the hand gestures
+	# Also busy while a death ball is held (DeathBall): the hand gestures
 	# used to hold and throw it must not create small fireballs.
-	for clap in get_tree().get_nodes_in_group(&"fireball_claps"):
-		if clap.is_busy():
+	for spell in get_tree().get_nodes_in_group(&"death_balls"):
+		if spell.is_busy():
 			return true
 	for handler in get_tree().get_nodes_in_group(&"pickup_handlers"):
 		if handler.get_hand_index() == hand and handler.picked_up_body:

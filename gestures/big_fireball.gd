@@ -1,15 +1,15 @@
 class_name BigFireball
 extends Node3D
 
-## The big fireball created by clapping two small fireballs together
-## (see FireballClap, which creates and controls it).
+## The big fireball of the "Death Ball" spell (see DeathBall, which creates
+## and controls it).
 ##
-## HELD     : FireballClap calls hold() every frame with the point between the
-##            palms and a radius that depends on how far apart the hands are.
-##            The ball glides there and grows / shrinks smoothly.
+## HELD     : DeathBall calls hold() every frame with the point above the
+##            raised fingertip and the current (growing) radius.
+##            The ball glides there and grows smoothly.
 ## FLYING   : after launch(): straight line, explodes on the first thing it
 ##            touches (or after max_flight_time, in the air).
-## FIZZLING : after fizzle() (hands lost / pulled too far apart): shrinks,
+## FIZZLING : after fizzle() (finger pose lost): shrinks,
 ##            puffs out in smoke, and disappears.
 ##
 ## The explosion pushes away every rigid body within explosion_radius.
@@ -108,7 +108,7 @@ func _ready() -> void:
 	_update_visuals()
 
 
-## Called every frame by FireballClap while the ball is between the hands.
+## Called every frame by DeathBall while the ball hovers over the finger.
 func hold(target_position : Vector3, target_radius : float) -> void:
 	if state != State.HELD:
 		return

@@ -2,7 +2,7 @@ class_name FireFX
 extends RefCounted
 
 ## Shared toolbox to build fire effects in code (no texture or scene needed).
-## Used by BigFireball and FireballClap. (HandOrb and SwordFire contain their
+## Used by BigFireball. (HandOrb and SwordFire contain their
 ## own copy of the same technique.)
 ##
 ## The technique:
