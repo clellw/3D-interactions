@@ -8,8 +8,8 @@ extends Node3D
 ## Must be a direct child of XROrigin3D with an identity transform (hand joint
 ## positions are in XROrigin3D space; to_global() converts them to world).
 ##
-##   IDLE     --(a hand has a small fireball AND raises its index for
-##               finger_confirm_time)-->                                FINGER
+##   IDLE     --(a hand has a small fireball, is ARMED, AND raises its index
+##               for finger_confirm_time)-->                           FINGER
 ##            the small fireball flies to the fingertip and melts into a
 ##            BigFireball, which starts at the small fireball's size.
 ##   FINGER   : the ball hovers above the index tip and grows at
@@ -20,8 +20,17 @@ extends Node3D
 ##              the ball fizzles out                      --> COOLDOWN
 ##
 ## "Raised index" pose: index straight and pointing up, middle / ring / pinky
-## curled (thumb is free). Finger straightness = base-to-tip distance divided
-## by the finger length measured bone by bone (~1 straight, ~0.4 curled).
+## curled. Finger straightness = base-to-tip distance divided by the finger
+## length measured bone by bone (~1 straight, ~0.4 curled).
+## The thumb is free (a tucked thumb hides the curled fingers from the
+## headset cameras, which makes tracking unreliable).
+##
+## ARMED: right after a snap the hand is often already in the raised-index
+## pose (other fingers curled, index up), which would start the spell by
+## accident. So when a new small fireball appears, its hand is NOT armed: it
+## becomes armed once it has been out of the raised-index pose for rearm_time
+## (index lowered, curled, pointing forward, or hand opened). The spell is
+## started by RAISING the index, not by already having it up.
 ##
 ## While the ball exists, is_busy() is true: the pickup handlers don't spawn
 ## the sword and the snap detectors don't create small fireballs, since
@@ -39,6 +48,9 @@ enum State { IDLE, FINGER, COOLDOWN }
 ## The index must point up: dot(index direction, up) above this
 ## (1 = straight up, 0.7 = within ~45 degrees).
 @export var finger_up_dot : float = 0.7
+## After a new fireball appears, the hand must leave the raised-index pose
+## for this long before raising the index can start the spell (seconds).
+@export var rearm_time : float = 0.1
 ## The raised-index pose must be held this long to start the spell (seconds).
 @export var finger_confirm_time : float = 0.15
 ## Gap between the fingertip and the bottom of the ball (meters).
@@ -64,6 +76,9 @@ var _state_since : float = 0.0
 var _big : BigFireball = null
 var _hand : int = -1                      # hand holding the ball on its index
 var _raise_since : Array = [ -1.0, -1.0 ] # when each hand started raising its index
+var _known_orb : Array = [ null, null ]    # fireball we last saw on each hand
+var _armed : Array = [ false, false ]      # see "ARMED" at the top
+var _not_raised_since : Array = [ -1.0, -1.0 ]
 var _lost_since : float = -1.0
 var _radius : float = 0.0
 
@@ -101,13 +116,37 @@ func _set_state(new_state : State) -> void:
 func _check_start() -> void:
 	for hand in 2:
 		var orb : HandOrb = _get_orb(hand)
-		var data = _read_hand(hand) if orb else null
-		var raised : bool = data != null and _is_index_extended(data) \
+
+		# A new fireball on this hand: not armed until the index is lowered.
+		if orb != _known_orb[hand]:
+			_known_orb[hand] = orb
+			_armed[hand] = false
+			_not_raised_since[hand] = -1.0
+			_raise_since[hand] = -1.0
+		if not orb:
+			continue
+
+		var data = _read_hand(hand)
+		if data == null:
+			continue # not visible this frame: keep the current state
+
+		var raised : bool = _is_index_extended(data) \
 			and data.index_direction.dot(Vector3.UP) > finger_up_dot
 
 		if not raised:
 			_raise_since[hand] = -1.0
-		elif _raise_since[hand] < 0.0:
+			# Out of the pose long enough: raising the index will now count.
+			if _not_raised_since[hand] < 0.0:
+				_not_raised_since[hand] = _time
+			elif _time - _not_raised_since[hand] >= rearm_time:
+				_armed[hand] = true
+			continue
+
+		_not_raised_since[hand] = -1.0
+		if not _armed[hand]:
+			continue # index was already up when the fireball appeared
+
+		if _raise_since[hand] < 0.0:
 			_raise_since[hand] = _time
 		elif _time - _raise_since[hand] >= finger_confirm_time:
 			_start(hand, orb, data)
@@ -217,12 +256,14 @@ func _read_hand(hand : int):
 	if not hand_tracker or not hand_tracker.has_tracking_data:
 		return null
 
-	var p := {}
+	var needed : Array = []
 	for chain in FINGER_CHAINS:
-		for joint in chain:
-			if not (hand_tracker.get_hand_joint_flags(joint) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
-				return null
-			p[joint] = to_global(hand_tracker.get_hand_joint_transform(joint).origin)
+		needed.append_array(chain)
+	var p := {}
+	for joint in needed:
+		if not (hand_tracker.get_hand_joint_flags(joint) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
+			return null
+		p[joint] = to_global(hand_tracker.get_hand_joint_transform(joint).origin)
 
 	var straightness : Array = []
 	for chain in FINGER_CHAINS:
@@ -231,9 +272,10 @@ func _read_hand(hand : int):
 			length += p[chain[i - 1]].distance_to(p[chain[i]])
 		straightness.append(p[chain[0]].distance_to(p[chain[-1]]) / max(length, 0.0001))
 
+	var index_knuckle : Vector3 = p[XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL]
 	var index_tip : Vector3 = p[XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP]
 	return {
 		"index_tip": index_tip,
-		"index_direction": (index_tip - p[XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL]).normalized(),
+		"index_direction": (index_tip - index_knuckle).normalized(),
 		"straightness": straightness,
 	}
