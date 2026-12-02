@@ -1,9 +1,8 @@
 [gd_scene format=3 uid="uid://ny74d8kiffr3"]
 
 [ext_resource type="PackedScene" uid="uid://bybsq0t6r4rcx" path="res://assets/gltf/mannequin_final.glb" id="1_75dar"]
-[ext_resource type="Script" uid="uid://cfvdgr2i3imyh" path="res://objects/mannequin.gd" id="1_a0smq"]
-
-[sub_resource type="ArrayMesh" id="ArrayMesh_wxr5f"]
+[ext_resource type="Script" uid="uid://cfvdgr2i3imyh" path="res://objects/Mannequin.gd" id="1_a0smq"]
+[ext_resource type="Script" uid="uid://ce2q3qmajx3e5" path="res://game/Hurtbox.gd" id="3_yef8s"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wxr5f"]
 radius = 0.0048828125
@@ -40,12 +39,6 @@ height = 3.6582031
 [sub_resource type="ArrayMesh" id="ArrayMesh_wxr5f"]
 
 [node name="Mannequin" type="Node3D" unique_id=48309245]
-script = ExtResource("1_a0smq")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1958531019]
-mesh = SubResource("ArrayMesh_wxr5f")
-
-[node name="mannequin_final" parent="MeshInstance3D" unique_id=1272118131 instance=ExtResource("1_75dar")]
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1438018778]
 motion_mode = 1
