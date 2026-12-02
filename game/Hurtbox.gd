@@ -17,4 +17,5 @@ func _on_area_shape_entered(area_rid: RID, area: Area3D, area_shape_index: int, 
 		var my_shape := shape_owner_get_owner(my_shape_owner) as Node3D
 		if my_shape:
 			hit.emit(area.damage, area.direction, area.power, my_shape.global_position)
-		area.queue_free()
+		if area.free_on_contact:
+			area.queue_free()
