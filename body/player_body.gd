@@ -1,0 +1,139 @@
+class_name PlayerBody
+extends XRNode3D
+
+## Shows the player's body as a rigged character, driven by Meta body tracking.
+##
+## Scene setup (done in main.tscn):
+##   XROrigin3D
+##   └── PlayerBody (this script, XRNode3D tracking "/user/body_tracker")
+##       └── Knight (the imported character)
+##
+## The XRNode3D places the whole character where the tracked body is. At
+## startup this script finds the character's Skeleton3D and adds an
+## XRBodyModifier3D to it: that node rotates the bones every frame to follow
+## the tracked joints.
+##
+## REQUIREMENTS
+## - Project Settings > XR > OpenXR > Extensions > Meta > Body Tracking: on.
+## - The character must be RETARGETED to Godot's Humanoid profile, because
+##   XRBodyModifier3D finds bones by their humanoid names ("Hips",
+##   "LeftUpperArm", ...): in the model's Advanced Import Settings, select the
+##   Skeleton3D, create a BoneMap with SkeletonProfileHumanoid, and keep
+##   "Rename Bones" enabled. A warning is printed if this wasn't done.
+##
+## FIRST PERSON
+## The camera is inside the character, so the head (and anything that would
+## block the view or duplicate what you already see) is hidden. The KayKit
+## characters are "chibi": big head, short limbs. To make the body line up
+## with yours anyway, bones are only ROTATED (they keep the character's own
+## lengths) and the character is scaled so its shoulders are at the height
+## of your tracked shoulders.
+
+## Meshes hidden in first person (names of nodes inside the character).
+@export var hidden_meshes : PackedStringArray = [
+	"Knight_Head", "Knight_Helmet", "Knight_Cape",
+	"1H_Sword", "2H_Sword", "1H_Sword_Offhand",
+	"Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield",
+]
+## Also hide the character's arms. The hand-tracked hands are already shown
+## (and all the gestures use them), and the character's mitten hands won't
+## line up exactly with them, so by default only the body and legs are shown.
+@export var hide_arms : bool = true
+@export var arm_meshes : PackedStringArray = [ "Knight_ArmLeft", "Knight_ArmRight" ]
+
+## Scale the character at runtime so its shoulders match the player's.
+@export var auto_scale : bool = true
+## Scale used when auto_scale is off.
+@export var manual_scale : float = 1.3
+
+## Which body parts follow the tracking. Hands are off: the character has no
+## finger bones and the hand-tracked hands are shown separately.
+@export_flags("Upper body", "Lower body", "Hands") var body_update : int = 3
+## "Rotation only" keeps the character's own bone lengths (good for stylised
+## characters). "Full" also moves the bones to the tracked positions, which
+## stretches a chibi character but follows crouching more faithfully.
+@export_enum("Full", "Rotation only") var bone_update : int = 1
+## Turn the character around if it faces backwards in your headset.
+@export var face_flip : bool = false
+
+var _model : Node3D
+var _skeleton : Skeleton3D
+var _scaled : bool = false
+
+
+func _ready() -> void:
+	show_when_tracked = true
+
+	for child in get_children():
+		if child is Node3D:
+			_model = child
+			break
+	if not _model:
+		push_warning("PlayerBody: add the character model as a child of this node.")
+		return
+
+	var skeletons : Array[Node] = _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		push_warning("PlayerBody: no Skeleton3D found in the character.")
+		return
+	_skeleton = skeletons[0]
+
+	if _skeleton.find_bone("Hips") == -1:
+		push_warning("PlayerBody: the character's skeleton isn't retargeted to the Humanoid profile "
+			+ "(no 'Hips' bone), so body tracking can't drive it. See the comment at the top of player_body.gd.")
+
+	# The node that applies the body tracking to the skeleton.
+	var modifier := XRBodyModifier3D.new()
+	modifier.name = "XRBodyModifier3D"
+	modifier.body_tracker = tracker
+	modifier.body_update = body_update
+	modifier.bone_update = bone_update
+	_skeleton.add_child(modifier)
+
+	var to_hide : PackedStringArray = hidden_meshes.duplicate()
+	if hide_arms:
+		to_hide.append_array(arm_meshes)
+	for mesh_name in to_hide:
+		var node : Node = _model.find_child(mesh_name, true, false)
+		if node is Node3D:
+			node.visible = false
+
+	if face_flip:
+		_model.rotate_y(PI)
+	if not auto_scale:
+		_model.scale = Vector3.ONE * manual_scale
+
+
+func _process(_delta : float) -> void:
+	if _scaled or not auto_scale or not _skeleton:
+		return
+
+	var body_tracker := XRServer.get_tracker(tracker) as XRBodyTracker
+	if not body_tracker or not body_tracker.has_tracking_data:
+		return
+
+	# Player's shoulder height above the floor, from the tracked joints.
+	for joint in [ XRBodyTracker.JOINT_ROOT, XRBodyTracker.JOINT_LEFT_UPPER_ARM ]:
+		if not (body_tracker.get_joint_flags(joint) & XRBodyTracker.JOINT_FLAG_POSITION_VALID):
+			return
+	var player_shoulder : float = body_tracker.get_joint_transform(XRBodyTracker.JOINT_LEFT_UPPER_ARM).origin.y \
+		- body_tracker.get_joint_transform(XRBodyTracker.JOINT_ROOT).origin.y
+	if player_shoulder < 0.5:
+		return # not plausible yet (tracking still starting): try again next frame
+
+	# Character's shoulder height at scale 1, from its rest pose.
+	var bone : int = _skeleton.find_bone("LeftUpperArm")
+	if bone == -1:
+		_scaled = true # not retargeted: nothing sensible to do
+		return
+	_model.scale = Vector3.ONE
+	var rest_in_model : Transform3D = _model.global_transform.affine_inverse() \
+		* _skeleton.global_transform * _skeleton.get_bone_global_rest(bone)
+	var model_shoulder : float = rest_in_model.origin.y
+	if model_shoulder < 0.01:
+		_scaled = true
+		return
+
+	_model.scale = Vector3.ONE * (player_shoulder / model_shoulder)
+	_scaled = true
+	print("PlayerBody: shoulders at %.2f m, character scaled x%.2f" % [ player_shoulder, player_shoulder / model_shoulder ])
