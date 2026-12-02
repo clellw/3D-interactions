@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://qxqkpy1ruwrd" path="res://gestures/finger_snap_detector.gd" id="9_snap"]
 [ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="10_4c57u"]
 [ext_resource type="Script" uid="uid://4phlv5tt20kt" path="res://gestures/death_ball.gd" id="10_death"]
+[ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -276,6 +277,9 @@ mesh = SubResource("PlaneMesh_1e760")
 
 [node name="Mannequin" parent="." unique_id=48309245 instance=ExtResource("10_4c57u")]
 transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, 0.03892696, 0, -3.0746999)
+[node name="BlowMagic" parent="." unique_id=1901747355 node_paths=PackedStringArray("xr_camera") instance=ExtResource("12_dg77c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2961502, 0)
+xr_camera = NodePath("../XROrigin3D/XRCamera3D")
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]
