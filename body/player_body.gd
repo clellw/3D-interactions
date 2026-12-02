@@ -35,6 +35,10 @@ extends XRNode3D
 	"1H_Sword", "2H_Sword", "1H_Sword_Offhand",
 	"Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield",
 ]
+## Shrink the character's Head bone to nothing: everything attached to the
+## head (face, helmet, hair...) disappears, whatever the meshes are called.
+## This is what keeps the giant chibi head and helmet out of your eyes.
+@export var hide_head_bone : bool = true
 ## Also hide the character's arms. The hand-tracked hands are already shown
 ## (and all the gestures use them), and the character's mitten hands won't
 ## line up exactly with them, so by default only the body and legs are shown.
@@ -45,6 +49,12 @@ extends XRNode3D
 @export var auto_scale : bool = true
 ## Scale used when auto_scale is off.
 @export var manual_scale : float = 1.3
+## Makes the character thinner (or wider) without changing its height:
+## multiplies its width (left-right) and depth (front-back). The KayKit
+## characters are very stocky; thinner leaves room for a sheath on the hip.
+## Note: uneven scaling slightly distorts limbs that bend a lot.
+@export_range(0.3, 1.5) var body_width : float = 0.75
+@export_range(0.3, 1.5) var body_depth : float = 0.8
 
 ## Which body parts follow the tracking. Hands are off: the character has no
 ## finger bones and the hand-tracked hands are shown separately.
@@ -93,15 +103,30 @@ func _ready() -> void:
 	var to_hide : PackedStringArray = hidden_meshes.duplicate()
 	if hide_arms:
 		to_hide.append_array(arm_meshes)
+	var hidden : PackedStringArray = []
+	var not_found : PackedStringArray = []
 	for mesh_name in to_hide:
 		var node : Node = _model.find_child(mesh_name, true, false)
 		if node is Node3D:
 			node.visible = false
+			hidden.append(mesh_name)
+		else:
+			not_found.append(mesh_name)
+
+	var head_bone : int = _skeleton.find_bone("Head")
+	if hide_head_bone and head_bone != -1:
+		# Scale only: the body tracking only sets rotations (and positions),
+		# so this stays applied. Bone attachments (the helmet) follow it.
+		_skeleton.set_bone_pose_scale(head_bone, Vector3.ONE * 0.001)
+
+	print("PlayerBody: hid ", hidden, "; head bone shrunk: ", hide_head_bone and head_bone != -1)
+	if not not_found.is_empty():
+		push_warning("PlayerBody: meshes to hide not found: %s" % [ not_found ])
 
 	if face_flip:
 		_model.rotate_y(PI)
 	if not auto_scale:
-		_model.scale = Vector3.ONE * manual_scale
+		_apply_scale(manual_scale)
 
 
 func _process(_delta : float) -> void:
@@ -124,7 +149,10 @@ func _process(_delta : float) -> void:
 	# Character's shoulder height at scale 1, from its rest pose.
 	var bone : int = _skeleton.find_bone("LeftUpperArm")
 	if bone == -1:
-		_scaled = true # not retargeted: nothing sensible to do
+		_scaled = true
+		push_warning("PlayerBody: no 'LeftUpperArm' bone, can't size the character to the player. "
+			+ "Map the upper arm bones in the character's BoneMap (import settings).")
+		_apply_scale(manual_scale)
 		return
 	_model.scale = Vector3.ONE
 	var rest_in_model : Transform3D = _model.global_transform.affine_inverse() \
@@ -134,6 +162,12 @@ func _process(_delta : float) -> void:
 		_scaled = true
 		return
 
-	_model.scale = Vector3.ONE * (player_shoulder / model_shoulder)
+	_apply_scale(player_shoulder / model_shoulder)
 	_scaled = true
 	print("PlayerBody: shoulders at %.2f m, character scaled x%.2f" % [ player_shoulder, player_shoulder / model_shoulder ])
+
+
+## Uniform size factor, then thinner / shallower (model's X = left-right,
+## Z = front-back, Y = height).
+func _apply_scale(size : float) -> void:
+	_model.scale = Vector3(size * body_width, size, size * body_depth)
