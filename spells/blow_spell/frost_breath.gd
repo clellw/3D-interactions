@@ -49,6 +49,7 @@ func _spawn_decal(hit_point: Vector3) -> void:
 func _on_blow_magic_spell_activated(activated: bool) -> void:
 	snow_particles.emitting = activated
 	ice_particles.emitting = activated
+	ray_cast_3d.enabled = activated
 
 
 func _on_decal_timer_timeout() -> void:
