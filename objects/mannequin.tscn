@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ny74d8kiffr3"]
 
 [ext_resource type="PackedScene" uid="uid://bybsq0t6r4rcx" path="res://assets/gltf/mannequin_final.glb" id="1_75dar"]
-[ext_resource type="Script" uid="uid://cfvdgr2i3imyh" path="res://objects/Mannequin.gd" id="1_a0smq"]
+[ext_resource type="Script" uid="uid://phcajhv0ujg0" path="res://objects/Mannequin.gd" id="1_a0smq"]
 [ext_resource type="Script" uid="uid://ce2q3qmajx3e5" path="res://game/Hurtbox.gd" id="3_yef8s"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wxr5f"]
@@ -126,3 +126,5 @@ transform = Transform3D(1, 0, 0, 0, 0.044437822, -0.9990122, 0, 0.9990122, 0.044
 shape = SubResource("CapsuleShape3D_8do4m")
 
 [node name="Node3D" type="Node3D" parent="CharacterBody3D" unique_id=210160171]
+
+[connection signal="hit" from="CharacterBody3D/Hurtbox" to="CharacterBody3D" method="_on_hurtbox_hit"]

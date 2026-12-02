@@ -90,6 +90,8 @@ rings = 16
 
 [node name="FrostBreath" type="Node3D" unique_id=662737621]
 script = ExtResource("1_f75tw")
+decal_cd = null
+enabled = null
 
 [node name="SnowParticles" type="GPUParticles3D" parent="." unique_id=1648940100]
 emitting = false

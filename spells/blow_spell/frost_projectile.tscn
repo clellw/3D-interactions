@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://be1wfw0151i83"]
+
+[ext_resource type="Script" uid="uid://bihvh48kfl7ew" path="res://game/basic_projectile.gd" id="1_k15wj"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
+
+[node name="FrostProjectile" type="Area3D" unique_id=108585621]
+script = ExtResource("1_k15wj")
+speed = 20.0
+power = 0.25
+metadata/_custom_type_script = "uid://bihvh48kfl7ew"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=830095164]
+shape = SubResource("SphereShape3D_1xdq2")
