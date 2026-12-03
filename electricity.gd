@@ -13,6 +13,8 @@ extends Node3D
 
 var electricity_active := false
 
+signal thunder_launch()
+
 func _ready():
 	electric_arc.visible = false
 	electric_arc_big.visible = false
@@ -60,3 +62,9 @@ func deactivate_electricity():
 	electric_arc.visible = false
 	electric_arc_big.visible = false
 	electric_particles.emitting = false
+
+
+func _on_voice_recognition_thunder_spell() -> void:
+	if(electricity_active):
+		deactivate_electricity()
+		thunder_launch.emit()

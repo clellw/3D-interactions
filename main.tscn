@@ -12,6 +12,8 @@
 [ext_resource type="Script" uid="uid://dji5rxbje2en" path="res://hand_mesh.gd" id="7_yj2fr"]
 [ext_resource type="Script" uid="uid://dym3ekgbygprn" path="res://xr_hand_fallback_modifier_3d.gd" id="8_gdsnk"]
 [ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="12_dg77c"]
+[ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
+[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -187,6 +189,13 @@ grip_action = "pickup"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1041653, -0.51505613)
 left_palm = NodePath("../LeftHandMesh")
 right_palm = NodePath("../RightHandMesh")
+
+[node name="voiceRecognition" parent="XROrigin3D" unique_id=177794557 instance=ExtResource("13_ycdy4")]
+
+[node name="thunder_spell" parent="XROrigin3D" unique_id=1033298269 instance=ExtResource("14_w48qg")]
+
+[connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
+[connection signal="thunder_spell" from="XROrigin3D/voiceRecognition" to="XROrigin3D/Electricity" method="_on_voice_recognition_thunder_spell"]
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]

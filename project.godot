@@ -16,6 +16,12 @@ run/main_scene="uid://c17b4r0eub0qn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/default_bus_layout="uid://bkrmc1oprtoui"
+driver/enable_input=true
+driver/mix_rate=16000
+
 [autoload]
 
 XRToolsUserSettings="*uid://bqgb8i74tm0t"
@@ -27,7 +33,7 @@ settings/stdout/verbose_stdout=true
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg", "res://addons/godot_whisper/plugin.cfg")
 
 [layer_names]
 
