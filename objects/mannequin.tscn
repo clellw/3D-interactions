@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://bybsq0t6r4rcx" path="res://assets/gltf/mannequin_final.glb" id="1_75dar"]
 [ext_resource type="Script" uid="uid://cfvdgr2i3imyh" path="res://objects/mannequin.gd" id="1_a0smq"]
+[ext_resource type="Script" uid="uid://cagh1jky7gjto" path="res://objects/mannequin_agent.gd" id="3_yef8s"]
+[ext_resource type="Script" uid="uid://cv0tyci6fbt0u" path="res://objects/elevenlabs_speaker.gd" id="4_vfki0"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_wxr5f"]
 
@@ -83,3 +85,20 @@ shape = SubResource("CapsuleShape3D_pu85u")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=1722758975]
 transform = Transform3D(1, 0, 0, 0, 0.044437822, -0.9990122, 0, 0.9990122, 0.044437822, 0, 5.79679, 2.902526)
 shape = SubResource("CapsuleShape3D_8do4m")
+
+[node name="Agent" type="Node" parent="." unique_id=772066788]
+script = ExtResource("3_yef8s")
+personality = 1
+debug_logs = true
+
+[node name="SpeechLabel" type="Label3D" parent="." unique_id=2084249326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.8, 0)
+visible = false
+pixel_size = 0.02
+billboard = 1
+no_depth_test = true
+outline_size = 8
+
+[node name="Voice" type="AudioStreamPlayer3D" parent="." unique_id=1511586051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.5, 0)
+script = ExtResource("4_vfki0")

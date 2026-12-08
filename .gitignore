@@ -7,3 +7,12 @@ android/
 addons/godotopenxrvendors/
 
 *.apk
+
+elevenlabs.cfg
+
+# Local LLM models
+models/
+*.gguf
+
+# Vendor plugin (install nobodywho locally)
+addons/nobodywho/
