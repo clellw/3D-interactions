@@ -35,6 +35,7 @@ extends Node3D
 ## While the ball exists, is_busy() is true: the pickup handlers don't spawn
 ## the sword and the snap detectors don't create small fireballs, since
 ## curling the fingers around the raised index would trigger them otherwise.
+const DEATH_BALL_PROJECTILE = preload("uid://dsaiflpayvtsp")
 
 signal ball_created(hand : int)
 signal ball_thrown(direction : Vector3)
@@ -68,6 +69,10 @@ enum State { IDLE, FINGER, COOLDOWN }
 @export var finger_throw_speed : float = 3.0
 ## If the finger pose is lost this long, the ball fizzles out (seconds).
 @export var finger_pose_lost_timeout : float = 0.6
+## Projectile power at the starting ball size...
+@export var finger_min_power : float = 0.5
+## ...increasing up to this power at finger_max_radius.
+@export var finger_max_power : float = 8.0
 
 var state : State = State.IDLE
 
@@ -81,6 +86,7 @@ var _armed : Array = [ false, false ]      # see "ARMED" at the top
 var _not_raised_since : Array = [ -1.0, -1.0 ]
 var _lost_since : float = -1.0
 var _radius : float = 0.0
+var _start_radius : float = 0.0
 
 
 func _ready() -> void:
@@ -156,6 +162,7 @@ func _check_start() -> void:
 func _start(hand : int, orb : HandOrb, data : Dictionary) -> void:
 	_hand = hand
 	_radius = orb.radius
+	_start_radius = orb.radius
 	_lost_since = -1.0
 	_raise_since = [ -1.0, -1.0 ]
 
@@ -200,10 +207,32 @@ func _update_finger(hand_data, delta : float) -> void:
 	# Finger lowered: throw the ball where the finger points.
 	if _time - _state_since > finger_min_hold_time \
 			and hand_data.index_direction.dot(Vector3.UP) < finger_throw_up_dot:
-		_big.launch(hand_data.index_direction, finger_throw_speed)
-		_big = null
+		var ball : BigFireball = _big
+		ball.launch(hand_data.index_direction, finger_throw_speed)
+		
 		_set_state(State.COOLDOWN)
 		ball_thrown.emit(hand_data.index_direction)
+		
+		var deathball_proj_instance: BasicProjectile = DEATH_BALL_PROJECTILE.instantiate()
+		deathball_proj_instance.direction = hand_data.index_direction
+		deathball_proj_instance.speed = 0.0 # Let BigFireball handle movement
+		var growth_t : float = clamp((ball.radius - _start_radius) / max(finger_max_radius - _start_radius, 0.0001), 0.0, 1.0)
+		deathball_proj_instance.power = lerp(finger_min_power, finger_max_power, growth_t)
+		# Slightly smaller than the visual ball so it doesn't trigger before looking like a hit.
+		var proj_scale : float = max((ball.radius * 0.85) / BigFireball.BASE_RADIUS, 0.001)
+		deathball_proj_instance.scale = Vector3.ONE * proj_scale
+		deathball_proj_instance.area_entered.connect(func(area : Area3D) -> void:
+			if area is Hurtbox and is_instance_valid(ball):
+				ball.explode()
+		)
+		deathball_proj_instance.body_entered.connect(func(_body : Node3D) -> void:
+			if is_instance_valid(ball):
+				ball.explode()
+		)
+		ball.add_child(deathball_proj_instance)
+		deathball_proj_instance.position = Vector3.ZERO
+		
+		_big = null
 
 
 func _hover_point(hand_data : Dictionary) -> Vector3:

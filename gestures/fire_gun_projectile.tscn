@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://c8iihm6batrxe"]
+
+[ext_resource type="Script" uid="uid://bihvh48kfl7ew" path="res://game/basic_projectile.gd" id="1_uw5yd"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
+radius = 0.1
+
+[node name="FireGunProjectile" type="Area3D" unique_id=1022230710]
+script = ExtResource("1_uw5yd")
+speed = 8.0
+power = 0.75
+damage_type = 1
+metadata/_custom_type_script = "uid://bihvh48kfl7ew"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1405987357]
+shape = SubResource("SphereShape3D_1xdq2")
+debug_color = Color(0, 0.6, 0.69803923, 0.6862745)

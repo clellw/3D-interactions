@@ -2,7 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://012swey7qfyu" path="res://assets/gltf/sword_final.glb" id="1_1ajn3"]
 [ext_resource type="Script" uid="uid://cet8acagn853a" path="res://pickup/pickup_able_body.gd" id="1_s28hv"]
-[ext_resource type="Script" path="res://gestures/sword_fire.gd" id="2_fire"]
+[ext_resource type="Script" uid="uid://bmg4k4p2e3g3v" path="res://gestures/sword_fire.gd" id="2_fire"]
+[ext_resource type="Script" uid="uid://6trynbvf6w2h" path="res://game/Hitbox.gd" id="4_eda0f"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
 size = Vector3(0.133, 0.469, 0.035)
@@ -14,31 +15,44 @@ size = Vector3(0.137, 0.028, 0.137)
 height = 0.172
 radius = 0.034
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1xdq2"]
+radius = 0.11
+height = 0.7
+
 [node name="sword_final" type="RigidBody3D" unique_id=46524695]
-script = ExtResource("1_s28hv")
 mass = 1.2
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.33, 0)
 continuous_cd = true
+script = ExtResource("1_s28hv")
 
-[node name="Model" parent="." instance=ExtResource("1_1ajn3")]
+[node name="Model" parent="." unique_id=1835808843 instance=ExtResource("1_1ajn3")]
 transform = Transform3D(0.07, 0, 0, 0, 0.07, 0, 0, 0, 0.07, 0, 0, 0)
 
-[node name="BladeShape" type="CollisionShape3D" parent="."]
+[node name="BladeShape" type="CollisionShape3D" parent="." unique_id=612430459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.519, 0)
 shape = SubResource("BoxShape3D_blade")
 
-[node name="GuardShape" type="CollisionShape3D" parent="."]
+[node name="GuardShape" type="CollisionShape3D" parent="." unique_id=1251325364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.295, 0)
 shape = SubResource("BoxShape3D_guard")
 
-[node name="HandleShape" type="CollisionShape3D" parent="."]
+[node name="HandleShape" type="CollisionShape3D" parent="." unique_id=1192256985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.199, 0)
 shape = SubResource("CylinderShape3D_handle")
 
-[node name="GripPoint" type="Marker3D" parent="."]
+[node name="GripPoint" type="Marker3D" parent="." unique_id=1664001595]
 transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, 0, 0.214, 0)
 gizmo_extents = 0.07
 
-[node name="SwordFire" type="Node3D" parent="."]
+[node name="SwordFire" type="Node3D" parent="." unique_id=450575326]
 script = ExtResource("2_fire")
+
+[node name="Hitbox" type="Area3D" parent="." unique_id=1652330443]
+script = ExtResource("4_eda0f")
+free_on_contact = false
+metadata/_custom_type_script = "uid://6trynbvf6w2h"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=1352560208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44392222, 0)
+shape = SubResource("CapsuleShape3D_1xdq2")
