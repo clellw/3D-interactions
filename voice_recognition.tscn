@@ -31,6 +31,7 @@ script = ExtResource("2_xcy8b")
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=14492475]
 stream = SubResource("AudioStreamMicrophone_j3pel")
 autoplay = true
+bus = &"Mic"
 
 [connection signal="transcribed_msg" from="SpeechToText" to="RichTextLabel" method="_on_speech_to_text_transcribed_msg"]
 [connection signal="transcribed_thunder_spell" from="RichTextLabel" to="." method="_on_rich_text_label_transcribed_thunder_spell"]
