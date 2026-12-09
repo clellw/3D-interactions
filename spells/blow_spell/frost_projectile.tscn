@@ -8,6 +8,7 @@
 script = ExtResource("1_k15wj")
 speed = 20.0
 power = 0.25
+damage_type = 2
 metadata/_custom_type_script = "uid://bihvh48kfl7ew"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=830095164]

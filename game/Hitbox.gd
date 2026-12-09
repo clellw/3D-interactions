@@ -5,7 +5,7 @@ class_name Hitbox
 @export var direction:Vector3 = Vector3.ZERO
 @export var power:float = 1.0
 @export var free_on_contact:bool = true
-
+@export var damage_type:Globals.ELEMENTS
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
