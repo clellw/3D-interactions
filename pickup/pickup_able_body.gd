@@ -29,6 +29,8 @@ var tween : Tween
 ## Maximum throw speed in m/s (avoids crazy throws from a tracking glitch).
 @export var max_throw_speed : float = 15.0
 
+@onready var hitbox: Hitbox = $Hitbox
+
 var _motion_samples : Array = []   # [ [time, global transform], ... ] while held
 var _centre_local : Vector3        # approximate centre of mass, local space
 
@@ -52,6 +54,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta : float) -> void:
+	hitbox.direction = linear_velocity.normalized()
+	
 	if not picked_up_by:
 		return
 	var now : float = Time.get_ticks_msec() / 1000.0
