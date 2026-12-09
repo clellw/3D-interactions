@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ca7f4unqbqedc" path="res://objects/torch.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bqfyhkyaqigv1" path="res://assets/gltf/torch.glb" id="2_model"]
+[ext_resource type="Script" uid="uid://ce2q3qmajx3e5" path="res://game/Hurtbox.gd" id="3_hurtbox"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_torch"]
+radius = 0.11328125
+height = 0.53344727
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.15
+height = 0.6
+
+[node name="Torch" type="StaticBody3D"]
+script = ExtResource("1_script")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(0.097988665, 0, 0.9951875, 0, 1, 0, -0.9951875, 0, 0.097988665, 0, 0.07873535, -0.21242571)
+shape = SubResource("CapsuleShape3D_torch")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+script = ExtResource("3_hurtbox")
+metadata/_custom_type_script = "uid://ce2q3qmajx3e5"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07873535, -0.21242571)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="FlamePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, -0.29)
+gizmo_extents = 0.05
+
+[connection signal="hit_by" from="Hurtbox" to="." method="_on_hurtbox_hit_by"]

@@ -8,9 +8,6 @@
 [ext_resource type="Script" uid="uid://bl113ujd2uagj" path="res://hand_controller.gd" id="6_e5cto"]
 [ext_resource type="Script" uid="uid://dji5rxbje2en" path="res://hand_mesh.gd" id="7_yj2fr"]
 [ext_resource type="Script" uid="uid://dym3ekgbygprn" path="res://xr_hand_fallback_modifier_3d.gd" id="8_gdsnk"]
-[ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="12_dg77c"]
-[ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
-[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 [ext_resource type="Script" uid="uid://qxqkpy1ruwrd" path="res://gestures/finger_snap_detector.gd" id="9_snap"]
 [ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="10_4c57u"]
 [ext_resource type="Script" uid="uid://4phlv5tt20kt" path="res://gestures/death_ball.gd" id="10_death"]
@@ -18,7 +15,11 @@
 [ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://da0w5myct8kwa" path="res://addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb" id="12_knight"]
 [ext_resource type="Script" uid="uid://6p1rrkj3tsj7" path="res://objects/sword_sheath.gd" id="13_sheath"]
-[ext_resource type="PackedScene" uid="uid://bqfyhkyaqigv1" path="res://assets/gltf/torch.glb" id="14_2cqfq"]
+[ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
+[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
+[ext_resource type="PackedScene" path="res://objects/torch.tscn" id="15_torch"]
+[ext_resource type="Script" uid="uid://hey6c07yk48q" path="res://objects/torch_room.gd" id="16_torchroom"]
+[ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="17_electricity"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -74,10 +75,6 @@ subdivide_width = 10
 subdivide_depth = 10
 center_offset = Vector3(0, 5, 0)
 orientation = 0
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_43rjr"]
-radius = 0.11328125
-height = 0.53344727
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_43rjr"]
 size = Vector3(0.5727539, 10.529358, 23.932938)
@@ -196,9 +193,9 @@ script = ExtResource("7_yj2fr")
 
 [node name="LeftHandHumanoid2" parent="XROrigin3D/LeftHandMesh" unique_id=1103021127 instance=ExtResource("2_3hxem")]
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2073369260) index="1" unique_id=1973581196]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2104092859) index="1" unique_id=1973581196]
 
-[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2073369260) index="2" unique_id=554109447]
+[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2104092859) index="2" unique_id=554109447]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -226,10 +223,10 @@ hand = 1
 
 [node name="RightHandHumanoid2" parent="XROrigin3D/RightHandMesh" unique_id=90653821 instance=ExtResource("3_oifi1")]
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 86910651) index="1" unique_id=1677190653]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 1448953082) index="1" unique_id=1677190653]
 hand_tracker = &"/user/hand_tracker/right"
 
-[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 86910651) index="2" unique_id=1145812469]
+[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 1448953082) index="2" unique_id=1145812469]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -249,7 +246,7 @@ influence = 1.0
 script = ExtResource("8_gdsnk")
 grip_action = "pickup"
 
-[node name="Electricity" parent="XROrigin3D" unique_id=1860695987 node_paths=PackedStringArray("left_palm", "right_palm") instance=ExtResource("12_dg77c")]
+[node name="Electricity" parent="XROrigin3D" unique_id=1860695987 node_paths=PackedStringArray("left_palm", "right_palm") instance=ExtResource("17_electricity")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1041653, -0.51505613)
 left_palm = NodePath("../LeftHandMesh")
 right_palm = NodePath("../RightHandMesh")
@@ -258,8 +255,6 @@ right_palm = NodePath("../RightHandMesh")
 
 [node name="thunder_spell" parent="XROrigin3D" unique_id=1033298269 instance=ExtResource("14_w48qg")]
 
-[connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
-[connection signal="thunder_spell" from="XROrigin3D/voiceRecognition" to="XROrigin3D/Electricity" method="_on_voice_recognition_thunder_spell"]
 [node name="LeftSnapDetector" type="Node3D" parent="XROrigin3D" unique_id=14733935 node_paths=PackedStringArray("debug_label")]
 script = ExtResource("9_snap")
 debug_label = NodePath("../../LeftSnapInfo")
@@ -319,16 +314,15 @@ mesh = SubResource("PlaneMesh_wxr5f")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16894531, 4.7946777, -0.3260498)
 shape = SubResource("BoxShape3D_1h0ue")
 
+[node name="RightWallTorch" parent="WallRight" unique_id=112890520 instance=ExtResource("15_torch")]
+transform = Transform3D(0, 0, 4, 0, 4, 0, -4, 0, 0, 0, 2.4148848, 0)
+
 [node name="WallLeft" type="MeshInstance3D" parent="." unique_id=2053591483]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.299245, 0, 0)
 mesh = SubResource("PlaneMesh_5wdvn")
 
-[node name="LeftWallTorch" parent="WallLeft" unique_id=1434558185 instance=ExtResource("14_2cqfq")]
+[node name="LeftWallTorch" parent="WallLeft" unique_id=1434558185 instance=ExtResource("15_torch")]
 transform = Transform3D(-1.7484555e-07, 0, -4, 0, 4, 0, 4, 0, -1.7484555e-07, 0, 2.4148848, 0)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft/LeftWallTorch" unique_id=646142842]
-transform = Transform3D(0.097988665, 0, 0.9951875, 0, 1, 0, -0.9951875, 0, 0.097988665, -9.285415e-09, 0.07873535, -0.21242571)
-shape = SubResource("CapsuleShape3D_43rjr")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft" unique_id=1284525889]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21362305, 4.764679, -0.31749725)
@@ -342,6 +336,9 @@ mesh = SubResource("PlaneMesh_jh4c5")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18225098, 4.8322754, -0.16796875)
 shape = SubResource("BoxShape3D_0uw1s")
 
+[node name="TopWallTorch" parent="WallTop" unique_id=795432140 instance=ExtResource("15_torch")]
+transform = Transform3D(-4, 0, 0, 0, 4, 0, 0, 0, -4, 0, 2.4148848, 0)
+
 [node name="WallBottom" type="MeshInstance3D" parent="." unique_id=2112816473]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11.518677)
 mesh = SubResource("PlaneMesh_0ul58")
@@ -349,6 +346,9 @@ mesh = SubResource("PlaneMesh_0ul58")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WallBottom" unique_id=1011554051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.44805908, 4.8202515, 0.17456055)
 shape = SubResource("BoxShape3D_3j5br")
+
+[node name="BottomWallTorch" parent="WallBottom" unique_id=1907532418 instance=ExtResource("15_torch")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 2.4148848, 0)
 
 [node name="Ceiling" type="MeshInstance3D" parent="." unique_id=239122694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.3777723, -0.13026619)
@@ -372,12 +372,40 @@ spot_angle = 8.609921
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23246765, 10.090129, -0.45609283)
 shape = SubResource("BoxShape3D_aqimi")
 
+[node name="RightWallTorchLight" type="SpotLight3D" parent="Ceiling" unique_id=755977842]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 11.001, 14.090291, 0.13026619)
+light_energy = 10.0
+spot_range = 10.0
+spot_attenuation = -1.5
+spot_angle = 8.609921
+
+[node name="TopWallTorchLight" type="SpotLight3D" parent="Ceiling" unique_id=2090759946]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 14.090291, -10.98784)
+light_energy = 10.0
+spot_range = 10.0
+spot_attenuation = -1.5
+spot_angle = 8.609921
+
+[node name="BottomWallTorchLight" type="SpotLight3D" parent="Ceiling" unique_id=75464268]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 14.090291, 10.80236)
+light_energy = 10.0
+spot_range = 10.0
+spot_attenuation = -1.5
+spot_angle = 8.609921
+
 [node name="Mannequin" parent="." unique_id=48309245 instance=ExtResource("10_4c57u")]
-transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, 0.03892696, 0, -3.5166483)
+transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, -1.4717779, 0, -3.5166483)
 
 [node name="BlowMagic" parent="." unique_id=1901747355 node_paths=PackedStringArray("xr_camera") instance=ExtResource("12_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2961502, 0)
 xr_camera = NodePath("../XROrigin3D/XRCamera3D")
+
+[node name="TorchRoom" type="Node" parent="." unique_id=1571574334 node_paths=PackedStringArray("world_environment")]
+script = ExtResource("16_torchroom")
+world_environment = NodePath("../WorldEnvironment")
+
+[connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
+[connection signal="thunder_spell" from="XROrigin3D/voiceRecognition" to="XROrigin3D/Electricity" method="_on_voice_recognition_thunder_spell"]
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]
