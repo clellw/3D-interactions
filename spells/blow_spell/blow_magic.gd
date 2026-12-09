@@ -15,6 +15,7 @@ var spectrum: AudioEffectSpectrumAnalyzerInstance
 signal spell_activated(activated:bool)
 
 func _ready() -> void:
+	add_to_group(&"blow_magics")
 	get_tree().on_request_permissions_result.connect(_on_permission_result)
 
 	if mic_bus_idx == -1:

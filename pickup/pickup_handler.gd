@@ -7,6 +7,9 @@ extends Area3D
 # for selecting the closest one and allowing pickup
 # of that object.
 
+signal sword_taken(body: PickupAbleBody3D)
+signal sword_dropped(body: PickupAbleBody3D)
+
 # Scene instantiated when the fist gesture is made with nothing in range.
 @export var magic_body_scene : PackedScene = preload("res://objects/sword.tscn")
 
@@ -269,8 +272,11 @@ func _physics_process(delta) -> void:
 		if not pickup_pressed or hand_opened:
 			if hand_opened and pickup_pressed:
 				print("Released by opening the hand (before the headset's pickup action)")
+			var dropped := picked_up_body
 			picked_up_body.let_go()
 			picked_up_body = null
+			if _is_sword(dropped):
+				sword_dropped.emit(dropped)
 
 	# Do we need to pick something up?
 	if not picked_up_body and pickup_pressed:
@@ -280,6 +286,8 @@ func _physics_process(delta) -> void:
 			if closest_body:
 				picked_up_body = closest_body
 				picked_up_body.pick_up(self)
+				if _is_sword(picked_up_body):
+					sword_taken.emit(picked_up_body)
 			else:
 				# Not while a fireball is on this hand: closing the fist then
 				# crushes the fireball instead of spawning the sword.
@@ -298,9 +306,15 @@ func _physics_process(delta) -> void:
 			if body:
 				picked_up_body = body
 				picked_up_body.pick_up(self)
+				if _is_sword(picked_up_body):
+					sword_taken.emit(picked_up_body)
 
 	if not pickup_pressed:
 		waiting_for_fist = false
 
 	# Remember our state for the next frame
 	was_pickup_pressed = pickup_pressed
+
+
+func _is_sword(body: PickupAbleBody3D) -> bool:
+	return body != null and body.get_node_or_null("SwordFire") != null
