@@ -16,6 +16,8 @@ const ENV_KEY_NAME := "ELEVENLABS_API_KEY"
 const KEY_PLACEHOLDER := "COLLE_TA_NOUVELLE_CLE_ICI"
 const CACHE_DIR := "user://tts_cache/"
 
+## Enable ElevenLabs API calls (uncheck while debugging to save credits).
+@export var enabled: bool = true
 ## Voice used for the normal personality (ElevenLabs voice ID).
 @export var voice_id_normal: String = ""
 ## Voice used for the masochist personality (falls back to the other one if empty).
@@ -47,6 +49,8 @@ func _ready() -> void:
 ## Returns the audio of `text` (cache first, then the API), or null if it
 ## failed. `personality_key` is "normal" or "masochist".
 func fetch_stream(text: String, personality_key: String) -> AudioStream:
+	if not enabled:
+		return null
 	var voice_id := _voice_for(personality_key)
 	if voice_id.is_empty() or _api_key.is_empty():
 		return null

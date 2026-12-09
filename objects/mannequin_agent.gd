@@ -37,6 +37,12 @@ enum Personality { NORMAL, MASOCHIST }
 ## Random delay range (seconds) between two idle lines.
 @export var quip_delay_range: Vector2 = Vector2(8.0, 15.0)
 
+@export_group("Action reactions")
+## React when the user performs hand actions (sword, snap, fire sword, ice, death ball).
+@export var enable_action_reactions: bool = true
+## Minimum seconds between two action reactions.
+@export var action_reaction_cooldown: float = 5.0
+
 @export_group("Speech bubble")
 ## Minimum time the bubble stays visible, in seconds (longer texts stay longer).
 @export var bubble_duration: float = 4.0
@@ -46,6 +52,10 @@ enum Personality { NORMAL, MASOCHIST }
 @export_group("Debug")
 ## Makes Maurice explain this feature right after the greeting ("none" to disable).
 @export_enum("none", "sword", "fire", "ice") var test_feature: String = "none"
+## Uncheck to skip ElevenLabs API calls and use system TTS while debugging.
+@export var use_elevenlabs_api: bool = true
+## Volume (0-100) of the system TTS fallback voice (Godot defaults to 50).
+@export_range(0, 100) var system_tts_volume: int = 100
 
 # ---- Personalities (system prompts) -----------------------------------------
 # Kept short and explicit: a 4B model follows short rules and examples better
@@ -161,7 +171,73 @@ const FEATURE_MAX_SENTENCES := {
 
 # Pre-generated audio of the idle lines: <dir>/<personality>_<NN>.mp3,
 # NN being the 1-based position of the line in QUIPS_NORMAL / QUIPS_MASOCHIST.
-const QUIP_AUDIO_DIR := "res://audio/quips/en/"
+const QUIP_AUDIO_DIR := "res://audio/quips/"
+
+# Pre-written action reactions: <dir>/<personality>_<event>_<NN>.mp3
+# When the matching .mp3 exists, it plays immediately without calling the LLM or TTS API.
+const ACTION_AUDIO_DIR := "res://audio/actions/"
+
+const ACTION_REACTIONS_NORMAL := {
+	"sword_taken": [
+		"Oh, a sword! Let's see what you've got.",
+		"Nice grip! Now try not to miss me.",
+	],
+	"fireball_ready": [
+		"Ooh, a fireball! Careful not to singe your eyebrows.",
+		"Nice snap! Where are you aiming that thing?",
+	],
+	"fireball_fired": [
+		"Whoa, watch where you shoot that!",
+		"Not bad! Got any more where that came from?",
+	],
+	"death_ball_ready": [
+		"Whoa, that's a big one! Easy with that!",
+		"Okay, now you're just showing off.",
+	],
+	"death_ball_thrown": [
+		"Boom! Now that's what I call a throw!",
+		"Whoa, I felt the heat from here!",
+	],
+	"sword_ignited": [
+		"A flaming sword? Now things are getting serious!",
+		"Fancy! Just don't set the whole room on fire.",
+	],
+	"ice_spell": [
+		"Brrr! Trying to turn me into a popsicle?",
+		"Whoa, chilly! Keep blowing like that!",
+	],
+}
+
+const ACTION_REACTIONS_MASOCHIST := {
+	"sword_taken": [
+		"Ooh, a sword! Come on, take a swing at me!",
+		"Yes! A blade! Don't hold back, hit me!",
+	],
+	"fireball_ready": [
+		"Ooh, fire! Throw it right at my face!",
+		"Nice snap! Come on, roast me a little!",
+	],
+	"fireball_fired": [
+		"Yeah! Fire away, I can take it!",
+		"Ooh, so close! Shoot another one at me!",
+	],
+	"death_ball_ready": [
+		"Whoa, look at the size of that thing! Throw it at me!",
+		"Yes, yes, yes! Obliterate me with that!",
+	],
+	"death_ball_thrown": [
+		"Whoa, what a blast! Do it again!",
+		"Yeah! That's the kind of power I like!",
+	],
+	"sword_ignited": [
+		"A flaming sword?! Oh, please slice me with that!",
+		"Yes! Burn and slash at the same time, I love it!",
+	],
+	"ice_spell": [
+		"Yes, freeze me solid!",
+		"Ooh, so cold! Blow harder, I can take it!",
+	],
+}
 
 @onready var _mannequin: Mannequin = get_parent() as Mannequin
 @onready var _speech_label: Label3D = get_node_or_null("../SpeechLabel") as Label3D
@@ -178,6 +254,17 @@ var _speech_end_msec: int = 0        # the current line is spoken until then
 var _protected_until_msec: int = 0   # explanations are not interrupted by hit reactions
 var _last_quip_index: int = -1       # replaces _last_quip
 var _speech_pending: bool = false    # a line is being prepared (API request)
+var _last_action_time: float = -100.0
+var _held_swords: int = 0
+
+## Live boolean states of the user's hand actions, sent to the LLM on change.
+var user_actions: Dictionary = {
+	"holding_sword": false,
+	"sword_on_fire": false,
+	"fireball_ready": false,
+	"death_ball_ready": false,
+	"ice_spell_active": false,
+}
 
 func _ready() -> void:
 	if _mannequin == null:
@@ -215,6 +302,8 @@ func _ready() -> void:
 	if enable_quips:
 		_quip_loop()
 
+	_connect_user_actions()
+
 	if test_feature != "none":
 		await explain_feature(test_feature)
 
@@ -251,6 +340,169 @@ func react_to_hit(what: String = "a hit", cooldown: float = 3.0) -> void:
 	var reply = await _ask("The user just hit you with %s. React in a single short sentence, casually, in character. Do not repeat your previous reaction." % what)
 	if reply != null:
 		_say_aloud(reply)
+
+
+## Updates a user hand action boolean and reacts (pre-recorded MP3 first, LLM fallback).
+func react_to_action(action_key: String, active: bool, event_key: String, event_description: String) -> void:
+	user_actions[action_key] = active
+	if not enable_action_reactions:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_action_time < action_reaction_cooldown or _pending_requests > 0:
+		return
+	if Time.get_ticks_msec() < _protected_until_msec:
+		return
+	_last_action_time = now
+
+	var pool := _action_reaction_pool(event_key)
+	if not pool.is_empty():
+		var index := randi() % pool.size()
+		var audio := _load_action_audio(event_key, index)
+		if audio != null:
+			_say_aloud(pool[index], false, audio)
+			return
+
+	var state_text := "true" if active else "false"
+	var prompt := "Hand action update: %s = %s (%s). React in one short spoken sentence, in character. Do not repeat your previous reaction." % [action_key, state_text, event_description]
+	var reply = await _ask(prompt)
+	if reply != null:
+		_say_aloud(reply)
+
+
+func _action_reaction_pool(event_key: String) -> Array:
+	var table: Dictionary = ACTION_REACTIONS_MASOCHIST if personality == Personality.MASOCHIST else ACTION_REACTIONS_NORMAL
+	return table.get(event_key, [])
+
+
+func _load_action_audio(event_key: String, index: int) -> AudioStream:
+	var path := "%s%s_%s_%02d.mp3" % [ACTION_AUDIO_DIR, _personality_key(), event_key, index + 1]
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as AudioStream
+
+
+# ---- User hand action tracking ----------------------------------------------
+
+func _connect_user_actions() -> void:
+	for node in get_tree().get_nodes_in_group(&"pickup_handlers"):
+		_wire_pickup_handler(node)
+	for node in get_tree().get_nodes_in_group(&"finger_snap_detectors"):
+		_wire_snap_detector(node)
+	for node in get_tree().get_nodes_in_group(&"death_balls"):
+		_wire_death_ball(node)
+	for node in get_tree().get_nodes_in_group(&"blow_magics"):
+		_wire_blow_magic(node)
+	for node in get_tree().get_nodes_in_group(&"sword_fires"):
+		_wire_sword_fire(node)
+	for node in get_tree().get_nodes_in_group(&"hand_orbs"):
+		_wire_hand_orb(node)
+	get_tree().node_added.connect(_on_scene_node_added)
+
+
+func _on_scene_node_added(node: Node) -> void:
+	# Dynamic nodes (SwordFire inside sword.tscn, HandOrb) join their groups in _ready().
+	_wire_dynamic_node.call_deferred(node)
+
+
+func _wire_dynamic_node(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	if node.is_in_group(&"sword_fires"):
+		_wire_sword_fire(node)
+	elif node.is_in_group(&"hand_orbs"):
+		_wire_hand_orb(node)
+	elif node.is_in_group(&"pickup_handlers"):
+		_wire_pickup_handler(node)
+	elif node.is_in_group(&"finger_snap_detectors"):
+		_wire_snap_detector(node)
+	elif node.is_in_group(&"death_balls"):
+		_wire_death_ball(node)
+	elif node.is_in_group(&"blow_magics"):
+		_wire_blow_magic(node)
+
+
+func _wire_pickup_handler(node: Node) -> void:
+	if node.has_signal("sword_taken") and not node.sword_taken.is_connected(_on_sword_taken):
+		node.sword_taken.connect(_on_sword_taken)
+	if node.has_signal("sword_dropped") and not node.sword_dropped.is_connected(_on_sword_dropped):
+		node.sword_dropped.connect(_on_sword_dropped)
+
+
+func _wire_snap_detector(node: Node) -> void:
+	if node.has_signal("finger_snapped") and not node.finger_snapped.is_connected(_on_finger_snapped):
+		node.finger_snapped.connect(_on_finger_snapped)
+
+
+func _wire_death_ball(node: Node) -> void:
+	if node.has_signal("ball_created") and not node.ball_created.is_connected(_on_death_ball_created):
+		node.ball_created.connect(_on_death_ball_created)
+	if node.has_signal("ball_thrown") and not node.ball_thrown.is_connected(_on_death_ball_thrown):
+		node.ball_thrown.connect(_on_death_ball_thrown)
+
+
+func _wire_blow_magic(node: Node) -> void:
+	if node.has_signal("spell_activated") and not node.spell_activated.is_connected(_on_ice_spell_activated):
+		node.spell_activated.connect(_on_ice_spell_activated)
+
+
+func _wire_sword_fire(node: Node) -> void:
+	if node.has_signal("ignited") and not node.ignited.is_connected(_on_sword_ignited):
+		node.ignited.connect(_on_sword_ignited)
+	if node.has_signal("extinguished") and not node.extinguished.is_connected(_on_sword_extinguished):
+		node.extinguished.connect(_on_sword_extinguished)
+
+
+func _wire_hand_orb(node: Node) -> void:
+	if node.has_signal("fired") and not node.fired.is_connected(_on_orb_fired):
+		node.fired.connect(_on_orb_fired)
+	if node.has_signal("absorbed") and not node.absorbed.is_connected(_on_orb_absorbed):
+		node.absorbed.connect(_on_orb_absorbed)
+
+
+func _on_sword_taken(_body: Node) -> void:
+	_held_swords += 1
+	react_to_action("holding_sword", true, "sword_taken", "the user just summoned or grabbed a sword")
+
+
+func _on_sword_dropped(_body: Node) -> void:
+	_held_swords = maxi(0, _held_swords - 1)
+	if _held_swords == 0:
+		user_actions["holding_sword"] = false
+
+
+func _on_finger_snapped(_hand: int, _global_pos: Vector3) -> void:
+	react_to_action("fireball_ready", true, "fireball_ready", "the user just snapped their fingers to summon a fireball")
+
+
+func _on_orb_fired(_direction: Vector3) -> void:
+	react_to_action("fireball_ready", false, "fireball_fired", "the user just shot a fireball")
+
+
+func _on_orb_absorbed() -> void:
+	user_actions["fireball_ready"] = false
+
+
+func _on_death_ball_created(_hand: int) -> void:
+	react_to_action("death_ball_ready", true, "death_ball_ready", "the user just summoned a giant death ball")
+
+
+func _on_death_ball_thrown(_direction: Vector3) -> void:
+	react_to_action("death_ball_ready", false, "death_ball_thrown", "the user just threw the death ball")
+
+
+func _on_sword_ignited() -> void:
+	react_to_action("sword_on_fire", true, "sword_ignited", "the user just set their sword on fire")
+
+
+func _on_sword_extinguished() -> void:
+	user_actions["sword_on_fire"] = false
+
+
+func _on_ice_spell_activated(activated: bool) -> void:
+	if activated:
+		react_to_action("ice_spell_active", true, "ice_spell", "the user just activated the ice spell and is blowing frost")
+	else:
+		user_actions["ice_spell_active"] = false
 
 
 func _greet() -> void:
@@ -397,7 +649,7 @@ func _say_aloud(text: String, protect: bool = false, audio: AudioStream = null) 
 	if protect:
 		_protected_until_msec = Time.get_ticks_msec() + 30000
 
-	if audio == null and _voice != null:
+	if audio == null and use_elevenlabs_api and _voice != null:
 		audio = await _voice.fetch_stream(text, _personality_key())
 
 	# Longer texts stay longer, so they can be read.
@@ -416,4 +668,4 @@ func _say_aloud(text: String, protect: bool = false, audio: AudioStream = null) 
 	if audio != null:
 		_voice.play_line(audio)
 	elif not _voice_id.is_empty():
-		DisplayServer.tts_speak(text, _voice_id)
+		DisplayServer.tts_speak(text, _voice_id, system_tts_volume)
