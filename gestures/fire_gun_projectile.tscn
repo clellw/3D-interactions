@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bihvh48kfl7ew" path="res://game/basic_projectile.gd" id="1_uw5yd"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
-radius = 0.2
+radius = 0.1
 
 [node name="FireGunProjectile" type="Area3D" unique_id=1022230710]
 script = ExtResource("1_uw5yd")

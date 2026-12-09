@@ -17,7 +17,7 @@ extends Node3D
 signal launched(direction : Vector3)
 signal exploded(global_pos : Vector3)
 
-enum State { HELD, FLYING, FIZZLING }
+enum State { HELD, FLYING, FIZZLING, EXPLODED }
 
 ## Radius the visuals are designed for; everything is scaled from it.
 const BASE_RADIUS : float = 0.05
@@ -143,6 +143,12 @@ func is_held() -> bool:
 	return state == State.HELD
 
 
+## Triggers the explosion immediately if the ball is currently flying.
+func explode(at : Vector3 = global_position) -> void:
+	if state == State.FLYING:
+		_explode(at)
+
+
 func _process(delta : float) -> void:
 	_time += delta
 
@@ -166,9 +172,9 @@ func _physics_process(delta : float) -> void:
 	_flight_time += delta
 	var from : Vector3 = global_position
 	var step : Vector3 = _velocity * delta
-	# Ray a little longer than the step, by the ball's radius, so it explodes
-	# when its surface touches something, not its centre.
-	var to : Vector3 = from + step + _velocity.normalized() * radius
+	# Anti-tunneling raycast over the movement step; surface hits are synced
+	# via the attached DeathBallProjectile's area/body signals.
+	var to : Vector3 = from + step
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	var hit : Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
@@ -207,6 +213,9 @@ func _update_visuals() -> void:
 ## Big explosion: fire, a ring shockwave, sparks, smoke, a strong flash, and
 ## a push on every rigid body around.
 func _explode(at : Vector3) -> void:
+	if state == State.EXPLODED:
+		return
+	state = State.EXPLODED
 	var parent : Node = get_parent()
 	var frame := Transform3D(Basis(), at)
 	var size : float = max(radius / BASE_RADIUS, 1.0)
