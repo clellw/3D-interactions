@@ -14,7 +14,7 @@
 [ext_resource type="Script" uid="uid://coxvdw7emgvdp" path="res://body/player_body.gd" id="11_body"]
 [ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://da0w5myct8kwa" path="res://addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb" id="12_knight"]
-[ext_resource type="Script" path="res://objects/sword_sheath.gd" id="13_sheath"]
+[ext_resource type="Script" uid="uid://6p1rrkj3tsj7" path="res://objects/sword_sheath.gd" id="13_sheath"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -36,6 +36,8 @@ material = SubResource("StandardMaterial3D_n148m")
 size = Vector2(100, 100)
 subdivide_width = 10
 subdivide_depth = 10
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_floor"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_d5x0p"]
 radius = 0.01
@@ -98,8 +100,6 @@ subdivide_width = 10
 subdivide_depth = 10
 center_offset = Vector3(0, 10, 0)
 
-[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_floor"]
-
 [node name="Main" type="Node3D" unique_id=1288509691]
 
 [node name="StartVR" type="Node3D" parent="." unique_id=1237672918]
@@ -129,6 +129,11 @@ for several seconds
 In SteamVR, open the menu and
 select recenter and follow
 instructions"
+
+[node name="FloorBody" type="StaticBody3D" parent="Floor" unique_id=824315926]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor/FloorBody" unique_id=1402489232]
+shape = SubResource("WorldBoundaryShape3D_floor")
 
 [node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1143024626]
 
@@ -238,8 +243,12 @@ script = ExtResource("10_death")
 tracker = &"/user/body_tracker"
 show_when_tracked = true
 script = ExtResource("11_body")
+bone_update = 0
 
 [node name="Knight" parent="XROrigin3D/PlayerBody" unique_id=1182236541 instance=ExtResource("12_knight")]
+
+[node name="SwordSheath" type="Node3D" parent="XROrigin3D" unique_id=842041469]
+script = ExtResource("13_sheath")
 
 [node name="LeftHandInfo" parent="." unique_id=1760315995 node_paths=PackedStringArray("fallback_mesh") instance=ExtResource("5_wlhtu")]
 transform = Transform3D(0.939693, -0.085635, 0.331126, 0, 0.968147, 0.25038, -0.34202, -0.23528, 0.909761, -0.713026, 0.8718, -0.809953)
@@ -293,14 +302,6 @@ transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 
 [node name="BlowMagic" parent="." unique_id=1901747355 node_paths=PackedStringArray("xr_camera") instance=ExtResource("12_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2961502, 0)
 xr_camera = NodePath("../XROrigin3D/XRCamera3D")
-
-[node name="SwordSheath" type="Node3D" parent="XROrigin3D"]
-script = ExtResource("13_sheath")
-
-[node name="FloorBody" type="StaticBody3D" parent="Floor"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor/FloorBody"]
-shape = SubResource("WorldBoundaryShape3D_floor")
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]
