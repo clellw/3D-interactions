@@ -12,14 +12,14 @@
 [ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="10_4c57u"]
 [ext_resource type="Script" uid="uid://4phlv5tt20kt" path="res://gestures/death_ball.gd" id="10_death"]
 [ext_resource type="Script" uid="uid://coxvdw7emgvdp" path="res://body/player_body.gd" id="11_body"]
-[ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://da0w5myct8kwa" path="res://addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb" id="12_knight"]
 [ext_resource type="Script" uid="uid://6p1rrkj3tsj7" path="res://objects/sword_sheath.gd" id="13_sheath"]
-[ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
-[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 [ext_resource type="PackedScene" path="res://objects/torch.tscn" id="15_torch"]
 [ext_resource type="Script" uid="uid://hey6c07yk48q" path="res://objects/torch_room.gd" id="16_torchroom"]
-[ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="17_electricity"]
+[ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="10_vivmo"]
+[ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
+[ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
+[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -246,14 +246,14 @@ influence = 1.0
 script = ExtResource("8_gdsnk")
 grip_action = "pickup"
 
-[node name="Electricity" parent="XROrigin3D" unique_id=1860695987 node_paths=PackedStringArray("left_palm", "right_palm") instance=ExtResource("17_electricity")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1041653, -0.51505613)
-left_palm = NodePath("../LeftHandMesh")
-right_palm = NodePath("../RightHandMesh")
-
 [node name="voiceRecognition" parent="XROrigin3D" unique_id=177794557 instance=ExtResource("13_ycdy4")]
 
 [node name="thunder_spell" parent="XROrigin3D" unique_id=1033298269 instance=ExtResource("14_w48qg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -0.5)
+
+[node name="Electricity" parent="XROrigin3D" unique_id=1860695987 node_paths=PackedStringArray("left_palm", "right_palm") instance=ExtResource("10_vivmo")]
+left_palm = NodePath("../LeftHandMesh")
+right_palm = NodePath("../RightHandMesh")
 
 [node name="LeftSnapDetector" type="Node3D" parent="XROrigin3D" unique_id=14733935 node_paths=PackedStringArray("debug_label")]
 script = ExtResource("9_snap")
