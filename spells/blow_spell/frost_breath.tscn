@@ -110,6 +110,7 @@ process_material = SubResource("ParticleProcessMaterial_px1lp")
 draw_pass_1 = SubResource("SphereMesh_l6f3m")
 
 [node name="RayCast3D" type="RayCast3D" parent="." unique_id=225252830]
+enabled = false
 target_position = Vector3(0, 0, -20)
 debug_shape_custom_color = Color(0.8862745, 0.8745098, 0, 1)
 debug_shape_thickness = 5
