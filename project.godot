@@ -34,7 +34,6 @@ settings/stdout/verbose_stdout=true
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/eleven_labs/plugin.cfg", "res://addons/godot-xr-tools/plugin.cfg")
 enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg", "res://addons/godot_whisper/plugin.cfg")
 
 [layer_names]
