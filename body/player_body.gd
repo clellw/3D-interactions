@@ -35,6 +35,17 @@ extends XRNode3D
 	"1H_Sword", "2H_Sword", "1H_Sword_Offhand",
 	"Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield",
 ]
+## Make the parts of the body very close to your eyes invisible (the chunky
+## collar and shoulder plates of a chibi character would otherwise fill the
+## view when you look down). Uses the materials' built-in distance fade:
+## invisible below near_fade_start, fading in up to near_fade_end, fully
+## visible beyond (hips, belt, sheath, legs). The "dither" mode discards
+## pixels instead of using real transparency, which stays cheap on Quest.
+@export var fade_near_camera : bool = true
+## Closer than this to the camera (meters): invisible.
+@export var near_fade_start : float = 0.35
+## Further than this (meters): fully visible.
+@export var near_fade_end : float = 0.55
 ## Shrink the character's Head bone to nothing: everything attached to the
 ## head (face, helmet, hair...) disappears, whatever the meshes are called.
 ## This is what keeps the giant chibi head and helmet out of your eyes.
@@ -120,6 +131,9 @@ func _ready() -> void:
 		_skeleton.set_bone_pose_scale(head_bone, Vector3.ONE * 0.001)
 
 	print("PlayerBody: hid ", hidden, "; head bone shrunk: ", hide_head_bone and head_bone != -1)
+
+	if fade_near_camera:
+		_apply_near_fade()
 	if not not_found.is_empty():
 		push_warning("PlayerBody: meshes to hide not found: %s" % [ not_found ])
 
@@ -165,6 +179,31 @@ func _process(_delta : float) -> void:
 	_apply_scale(player_shoulder / model_shoulder)
 	_scaled = true
 	print("PlayerBody: shoulders at %.2f m, character scaled x%.2f" % [ player_shoulder, player_shoulder / model_shoulder ])
+
+
+## Gives every material of the character a distance fade near the camera.
+## Materials are duplicated first, so the imported asset isn't modified.
+func _apply_near_fade() -> void:
+	var count : int = 0
+	var faded_copies := {} # original material -> faded copy (shared, fewer materials)
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if not mesh_instance.mesh:
+			continue
+		for surface in mesh_instance.mesh.get_surface_count():
+			var material := mesh_instance.get_active_material(surface) as BaseMaterial3D
+			if not material:
+				continue # e.g. a ShaderMaterial: would need the fade in the shader itself
+			if not faded_copies.has(material):
+				var faded := material.duplicate() as BaseMaterial3D
+				faded.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				# min = fully invisible, max = fully visible.
+				faded.distance_fade_min_distance = near_fade_start
+				faded.distance_fade_max_distance = near_fade_end
+				faded_copies[material] = faded
+			mesh_instance.set_surface_override_material(surface, faded_copies[material])
+			count += 1
+	print("PlayerBody: near-camera fade applied to %d surfaces (invisible < %.2f m, visible > %.2f m)" % [ count, near_fade_start, near_fade_end ])
 
 
 ## Uniform size factor, then thinner / shallower (model's X = left-right,

@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://da0w5myct8kwa" path="res://addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb" id="12_knight"]
 [ext_resource type="Script" uid="uid://6p1rrkj3tsj7" path="res://objects/sword_sheath.gd" id="13_sheath"]
+[ext_resource type="PackedScene" uid="uid://bqfyhkyaqigv1" path="res://assets/gltf/torch.glb" id="14_2cqfq"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -26,6 +27,7 @@ sky_material = SubResource("ProceduralSkyMaterial_eyx45")
 [sub_resource type="Environment" id="Environment_0xu52"]
 background_mode = 2
 sky = SubResource("Sky_tsis2")
+ambient_light_source = 1
 tonemap_mode = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n148m"]
@@ -55,6 +57,9 @@ subdivide_depth = 10
 center_offset = Vector3(0, 5, 0)
 orientation = 0
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_1h0ue"]
+size = Vector3(0.6621094, 10.589355, 23.901123)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a0smq"]
 albedo_color = Color(0.27970654, 0.13733065, 0.03161288, 1)
 
@@ -66,6 +71,13 @@ subdivide_depth = 10
 center_offset = Vector3(0, 5, 0)
 orientation = 0
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_43rjr"]
+radius = 0.11328125
+height = 0.53344727
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_43rjr"]
+size = Vector3(0.5727539, 10.529358, 23.932938)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yef8s"]
 albedo_color = Color(0.27970654, 0.13733065, 0.03161288, 1)
 
@@ -76,6 +88,9 @@ subdivide_width = 10
 subdivide_depth = 10
 center_offset = Vector3(0, 5, 0)
 orientation = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0uw1s"]
+size = Vector3(24.57251, 10.664551, 0.6640625)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t7aa0"]
 albedo_color = Color(0.27970654, 0.13733065, 0.03161288, 1)
@@ -89,6 +104,9 @@ subdivide_depth = 10
 center_offset = Vector3(0, 5, 0)
 orientation = 2
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_3j5br"]
+size = Vector3(25.312866, 10.640503, 0.6508789)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ufiie"]
 albedo_color = Color(0.27970654, 0.13733065, 0.03161288, 1)
 
@@ -100,6 +118,9 @@ subdivide_width = 10
 subdivide_depth = 10
 center_offset = Vector3(0, 10, 0)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_aqimi"]
+size = Vector3(24.536163, 0.47070313, 24.531845)
+
 [node name="Main" type="Node3D" unique_id=1288509691]
 
 [node name="StartVR" type="Node3D" parent="." unique_id=1237672918]
@@ -107,10 +128,6 @@ script = ExtResource("2_5rtkn")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1067263153]
 environment = SubResource("Environment_0xu52")
-
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=212839333]
-transform = Transform3D(0.397904, -0.794516, 0.458712, 0, 0.499998, 0.866026, -0.917427, -0.344595, 0.198951, 0, 95, 0)
-directional_shadow_max_distance = 10.0
 
 [node name="Floor" type="MeshInstance3D" parent="." unique_id=2075817668]
 mesh = SubResource("PlaneMesh_6hhse")
@@ -133,12 +150,13 @@ instructions"
 [node name="FloorBody" type="StaticBody3D" parent="Floor" unique_id=824315926]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor/FloorBody" unique_id=1402489232]
+transform = Transform3D(1.2361168, 0, 0, 0, 1, 0, 0, 0, 1.2089248, 0, 0, 0)
 shape = SubResource("WorldBoundaryShape3D_floor")
 
 [node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1143024626]
 
 [node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=1264073145]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2948172, 0)
 
 [node name="LeftHandController" type="XRController3D" parent="XROrigin3D" unique_id=1877387115]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, -0.5)
@@ -240,6 +258,7 @@ debug_label = NodePath("../../RightSnapInfo")
 script = ExtResource("10_death")
 
 [node name="PlayerBody" type="XRNode3D" parent="XROrigin3D" unique_id=1168507933]
+transform = Transform3D(1, 0, 0, 0, 1.3053209, 0, 0, 0, 1, 0, 0.04147494, 0)
 tracker = &"/user/body_tracker"
 show_when_tracked = true
 script = ExtResource("11_body")
@@ -278,26 +297,68 @@ horizontal_alignment = 0
 vertical_alignment = 2
 
 [node name="WallRight" type="MeshInstance3D" parent="." unique_id=361120508]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.847589, 0.0014522076, 1.6868114e-05)
 mesh = SubResource("PlaneMesh_wxr5f")
 
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallRight" unique_id=34068467]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16894531, 4.7946777, -0.3260498)
+shape = SubResource("BoxShape3D_1h0ue")
+
 [node name="WallLeft" type="MeshInstance3D" parent="." unique_id=2053591483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.299245, 0, 0)
 mesh = SubResource("PlaneMesh_5wdvn")
 
+[node name="LeftWallTorch" parent="WallLeft" unique_id=1434558185 instance=ExtResource("14_2cqfq")]
+transform = Transform3D(-1.7484555e-07, 0, -4, 0, 4, 0, 4, 0, -1.7484555e-07, 0, 2.4148848, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft/LeftWallTorch" unique_id=646142842]
+transform = Transform3D(0.097988665, 0, 0.9951875, 0, 1, 0, -0.9951875, 0, 0.097988665, -9.285415e-09, 0.07873535, -0.21242571)
+shape = SubResource("CapsuleShape3D_43rjr")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallLeft" unique_id=1284525889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21362305, 4.764679, -0.31749725)
+shape = SubResource("BoxShape3D_43rjr")
+
 [node name="WallTop" type="MeshInstance3D" parent="." unique_id=88895133]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -50)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.964713)
 mesh = SubResource("PlaneMesh_jh4c5")
 
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallTop" unique_id=1563943591]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18225098, 4.8322754, -0.16796875)
+shape = SubResource("BoxShape3D_0uw1s")
+
 [node name="WallBottom" type="MeshInstance3D" parent="." unique_id=2112816473]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 50)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 11.518677)
 mesh = SubResource("PlaneMesh_0ul58")
 
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WallBottom" unique_id=1011554051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.44805908, 4.8202515, 0.17456055)
+shape = SubResource("BoxShape3D_3j5br")
+
 [node name="Ceiling" type="MeshInstance3D" parent="." unique_id=239122694]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.3777723, -0.13026619)
 mesh = SubResource("PlaneMesh_1e760")
 
+[node name="PlayerStart" type="SpotLight3D" parent="Ceiling" unique_id=1507079539]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 14, 0)
+light_energy = 10.0
+spot_range = 10.7702265
+spot_attenuation = -0.5
+spot_angle = 17.971878
+
+[node name="LeftWallTorchLight" type="SpotLight3D" parent="Ceiling" unique_id=1519024658]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -11.452638, 14.090291, 0)
+light_energy = 10.0
+spot_range = 10.0
+spot_attenuation = -1.5
+spot_angle = 8.609921
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ceiling" unique_id=1827161161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23246765, 10.090129, -0.45609283)
+shape = SubResource("BoxShape3D_aqimi")
+
 [node name="Mannequin" parent="." unique_id=48309245 instance=ExtResource("10_4c57u")]
-transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, 0.03892696, 0, -3.0746999)
+transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, 0.03892696, 0, -3.5166483)
 
 [node name="BlowMagic" parent="." unique_id=1901747355 node_paths=PackedStringArray("xr_camera") instance=ExtResource("12_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2961502, 0)
