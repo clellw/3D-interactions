@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://ctqmny8e5bdjh"]
+
+[ext_resource type="PackedScene" uid="uid://012swey7qfyu" path="res://assets/gltf/sword_final.glb" id="1_1ajn3"]
+[ext_resource type="Script" uid="uid://cet8acagn853a" path="res://pickup/pickup_able_body.gd" id="1_s28hv"]
+[ext_resource type="Script" path="res://gestures/sword_fire.gd" id="2_fire"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
+size = Vector3(0.133, 0.469, 0.035)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_guard"]
+size = Vector3(0.137, 0.028, 0.137)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_handle"]
+height = 0.172
+radius = 0.034
+
+[node name="sword_final" type="RigidBody3D" unique_id=46524695]
+script = ExtResource("1_s28hv")
+mass = 1.2
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.33, 0)
+continuous_cd = true
+
+[node name="Model" parent="." instance=ExtResource("1_1ajn3")]
+transform = Transform3D(0.07, 0, 0, 0, 0.07, 0, 0, 0, 0.07, 0, 0, 0)
+
+[node name="BladeShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.519, 0)
+shape = SubResource("BoxShape3D_blade")
+
+[node name="GuardShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.295, 0)
+shape = SubResource("BoxShape3D_guard")
+
+[node name="HandleShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.199, 0)
+shape = SubResource("CylinderShape3D_handle")
+
+[node name="GripPoint" type="Marker3D" parent="."]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, 0, 0.214, 0)
+gizmo_extents = 0.07
+
+[node name="SwordFire" type="Node3D" parent="."]
+script = ExtResource("2_fire")

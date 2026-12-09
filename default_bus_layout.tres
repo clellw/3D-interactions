@@ -10,8 +10,7 @@ resource_name = "Record"
 resource_name = "SpectrumAnalyzer"
 
 [resource]
-bus/0/mute = true
-bus/1/name = &"Record"
+bus/1/name = &"Mic"
 bus/1/solo = false
 bus/1/mute = false
 bus/1/bypass_fx = false

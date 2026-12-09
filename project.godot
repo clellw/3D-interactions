@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="OpenXR Hand Tracking Demo"
+config/name="MagikTraining"
 config/tags=PackedStringArray("demo", "official", "xr")
 run/main_scene="uid://c17b4r0eub0qn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -56,6 +56,7 @@ enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg", "res://addon
 
 [rendering]
 
+renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 
