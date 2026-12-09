@@ -1,6 +1,9 @@
 class_name HandOrb
 extends Node3D
 
+const FIRE_GUN_PROJECTILE = preload("uid://c8iihm6batrxe")
+
+
 ## A flame orb that appears after a finger snap and reacts to the hand pose.
 ##
 ## It is created by FingerSnapDetector and lives in the world (it is NOT a
@@ -589,6 +592,10 @@ func _fire(direction : Vector3) -> void:
 	debug_text = "Orb: FLYING"
 	print("Orb fired from ", "left" if hand == 0 else "right", " hand")
 	fired.emit(direction)
+	var fire_gun_instance:BasicProjectile = FIRE_GUN_PROJECTILE.instantiate()
+	get_tree().current_scene.add_child(fire_gun_instance)
+	fire_gun_instance.global_position = global_position
+	fire_gun_instance.direction = direction
 
 
 ## Finds where the aim lands: either a body picked by the aim assist, or the

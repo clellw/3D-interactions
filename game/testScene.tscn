@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://qc7shvoycvsf"]
+
+[ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="1_o7cc5"]
+[ext_resource type="PackedScene" uid="uid://cxcqhlbd0r8yv" path="res://spells/blow_spell/frost_breath.tscn" id="1_o7ida"]
+[ext_resource type="Script" uid="uid://bihvh48kfl7ew" path="res://game/basic_projectile.gd" id="3_o7ida"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1xdq2"]
+size = Vector3(10, 1, 10)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1xdq2"]
+size = Vector3(10, 1, 10)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
+
+[node name="Node3D" type="Node3D" unique_id=691727936]
+
+[node name="FrostBreath" parent="." unique_id=662737621 instance=ExtResource("1_o7ida")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.569976, 2.520627)
+decal_cd = 0.12
+enabled = true
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=979467165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9446492, -2.885775)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=414843410]
+shape = SubResource("BoxShape3D_1xdq2")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D" unique_id=1418277378]
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="Mannequin" parent="." unique_id=48309245 instance=ExtResource("1_o7cc5")]
+transform = Transform3D(-0.24447417, 0, -0.9696558, 0, 1, 0, 0.9696558, 0, -0.24447417, -0.6118424, 2.6002333, -6.441618)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1811425822]
+transform = Transform3D(0.73518914, 0, 0.677862, 0, 1, 0, -0.677862, 0, 0.73518914, 7.1501565, 5.800967, 6.9834094)
+
+[node name="AreaLight3D" type="AreaLight3D" parent="." unique_id=1268895110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.330175, 0)
+area_range = 4096.0
+area_attenuation = -0.807
+
+[node name="BasicProjectile" type="Area3D" parent="." unique_id=630017604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.89131, 0)
+visible = false
+script = ExtResource("3_o7ida")
+direction = Vector3(0, 0, -1)
+metadata/_custom_type_script = "uid://bihvh48kfl7ew"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BasicProjectile" unique_id=1420229193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.49275064, 0, 0)
+visible = false
+shape = SubResource("SphereShape3D_1xdq2")

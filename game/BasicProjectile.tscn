@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://ccw1tu3fv1g8d"]
+
+[ext_resource type="Script" uid="uid://bihvh48kfl7ew" path="res://game/basic_projectile.gd" id="1_gmvpk"]
+
+[node name="BasicProjectile" type="Area3D" unique_id=347345517]
+script = ExtResource("1_gmvpk")
+metadata/_custom_type_script = "uid://6trynbvf6w2h"

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="MagikTraining"
 config/tags=PackedStringArray("demo", "official", "xr")
-run/main_scene="res://main.tscn"
+run/main_scene="uid://c17b4r0eub0qn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -20,11 +20,13 @@ config/icon="res://icon.svg"
 
 buses/default_bus_layout="uid://bkrmc1oprtoui"
 driver/enable_input=true
+driver/mix_rate=16000
 
 [autoload]
 
 XRToolsUserSettings="*uid://bqgb8i74tm0t"
 XRToolsRumbleManager="*uid://by853dk86g1qw"
+Globals="*uid://uta2x25r4upt"
 
 [debug]
 
@@ -33,6 +35,22 @@ settings/stdout/verbose_stdout=true
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/eleven_labs/plugin.cfg", "res://addons/godot-xr-tools/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg", "res://addons/godot_whisper/plugin.cfg")
+
+[layer_names]
+
+3d_physics/layer_1="Static World"
+3d_physics/layer_2="Dynamic World"
+3d_physics/layer_3="Pickable Objects"
+3d_physics/layer_4="Wall Walking"
+3d_physics/layer_5="Grappling Target"
+3d_physics/layer_17="Held Objects"
+3d_physics/layer_18="Player Hands"
+3d_physics/layer_19="Grab Handles"
+3d_physics/layer_20="Player Body"
+3d_physics/layer_21="Pointable Objects"
+3d_physics/layer_22="Hand Pose Areas"
+3d_physics/layer_23="UI Objects"
 
 [physics]
 

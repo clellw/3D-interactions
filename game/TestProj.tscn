@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://c1vgwj6yqc5f5"]
+
+[ext_resource type="Script" uid="uid://5hiiychxitkp" path="res://game/test_proj.gd" id="1_24nb4"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
+radius = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_1xdq2"]
+
+[node name="TestProj" type="Area3D" unique_id=60318207]
+script = ExtResource("1_24nb4")
+metadata/_custom_type_script = "uid://6trynbvf6w2h"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=37018454]
+shape = SubResource("SphereShape3D_1xdq2")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=650509511]
+mesh = SubResource("SphereMesh_1xdq2")

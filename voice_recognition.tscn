@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://bg6w8rghaun0c"]
+
+[ext_resource type="Script" uid="uid://cfgxgiy0fjj0q" path="res://addons/godot_whisper/capture_stream_to_text.gd" id="1_qe6uv"]
+[ext_resource type="Script" uid="uid://dhy2xfm3uvxtf" path="res://voice_recognition.gd" id="1_xcy8b"]
+[ext_resource type="Script" uid="uid://de0t7qak8jjek" path="res://addons/godot_whisper/label_transcribe.gd" id="2_xcy8b"]
+
+[sub_resource type="WhisperResource" id="WhisperResource_dnsif"]
+file = "uid://d0184yx17jq8k"
+
+[sub_resource type="WhisperResource" id="WhisperResource_m7cp7"]
+file = "uid://h75tm4sub4p0"
+
+[sub_resource type="AudioStreamMicrophone" id="AudioStreamMicrophone_j3pel"]
+
+[node name="voiceRecognition" type="Node2D" unique_id=177794557]
+script = ExtResource("1_xcy8b")
+
+[node name="SpeechToText" type="SpeechToText" parent="." unique_id=221991045]
+language_model = SubResource("WhisperResource_dnsif")
+vad_model = SubResource("WhisperResource_m7cp7")
+script = ExtResource("1_qe6uv")
+record_bus = "Mic"
+
+[node name="RichTextLabel" type="RichTextLabel" parent="." unique_id=2085569810]
+offset_left = 227.0
+offset_top = 142.0
+offset_right = 267.0
+offset_bottom = 182.0
+script = ExtResource("2_xcy8b")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=14492475]
+stream = SubResource("AudioStreamMicrophone_j3pel")
+autoplay = true
+bus = &"Mic"
+
+[connection signal="transcribed_msg" from="SpeechToText" to="RichTextLabel" method="_on_speech_to_text_transcribed_msg"]
+[connection signal="transcribed_thunder_spell" from="RichTextLabel" to="." method="_on_rich_text_label_transcribed_thunder_spell"]
