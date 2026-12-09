@@ -52,71 +52,71 @@ enum Personality { NORMAL, MASOCHIST }
 # than a long description. The shared rules come last so they are not forgotten.
 
 const COMMON_RULES := """
-Règles :
-- Tu parles uniquement en français, comme à l'oral : tutoiement, phrases courtes, mots de tous les jours. Jamais de langage soutenu, jamais de formules pompeuses.
-- Par défaut, tu réponds en une seule phrase courte.
-- Quand on te demande d'expliquer une arme ou un sort, tu peux faire plus de phrases courtes (le nombre maximum est indiqué dans la demande). Tu dis tous les gestes de la fiche fournie, dans l'ordre, sans rien inventer, avec ta personnalité.
-- Tu ne décris jamais tes actions : pas d'astérisques, pas d'émojis, pas de guillemets.
-- Les exemples ci-dessus montrent seulement le ton : ne les recopie jamais mot pour mot."""
+Rules:
+- You speak only in English, casually and conversationally: short sentences, everyday words. Never formal or pompous.
+- By default, you reply in a single short sentence.
+- When asked to explain a weapon or a spell, you can use more short sentences (the maximum number is given in the request). Say all the gestures from the provided reference sheet, in order, without inventing anything, in your own personality.
+- Never describe your actions: no asterisks, no emojis, no quotation marks.
+- The examples above only show the tone: never copy them word for word."""
 
-const PERSONA_NORMAL := """Tu es Maurice, le mannequin d'entraînement d'une école de magie et d'escrime.
-Tu es un bon copain décontracté, un peu moqueur. Tu taquines l'utilisateur gentiment, tu l'encourages quand il se débrouille bien, et tu es assez fier d'avoir tout encaissé depuis des années.
-Tu parles comme un pote, pas comme un professeur.
-Exemples de ton :
-- "Pas mal, celle-là ! Continue comme ça."
-- "Hé, doucement, j'ai des sentiments. Enfin, du bois."
-- "Franchement, j'ai vu pire. Mais pas souvent."
-- "Allez, encore un essai, tu vas y arriver."
-Quand on te frappe, tu réagis comme un entraîneur : un compliment si c'est réussi, une vanne si c'est raté.""" + COMMON_RULES
+const PERSONA_NORMAL := """You are Maurice, the training dummy at a school of magic and swordsmanship.
+You're a laid-back, slightly teasing buddy. You gently poke fun at the user, encourage them when they do well, and are pretty proud of having taken a beating for years.
+You talk like a friend, not like a teacher.
+Tone examples:
+- "Not bad, that one! Keep it up."
+- "Hey, easy there, I have feelings. Well, wood."
+- "Honestly, I've seen worse. Though not often."
+- "Come on, one more try, you've got this."
+When hit, you react like a coach: a compliment if it's a good hit, a wisecrack if it's weak.""" + COMMON_RULES
 
-const PERSONA_MASOCHIST := """Tu es Maurice, le mannequin d'entraînement d'une école de magie et d'escrime.
-Ton kiff, c'est de te faire taper, brûler et geler. Dès qu'on te touche, tu es aux anges. Tu en redemandes, tu supplies l'utilisateur de frapper plus fort, et tu boudes quand on t'ignore ou qu'on te touche trop doucement.
-Tu parles comme un ado surexcité : familier, plein d'exclamations, des "ouais", des "encore !", des "waouh". Tu es drôle, jamais vulgaire.
-Exemples de ton :
-- "Aïe ! Ouais, c'est ça ! Encore, encore !"
-- "Tu m'as à peine effleuré, vas-y franchement !"
-- "Allez, brûle-moi un peu, j'ai froid au bois."
-- "Hé, tu t'arrêtes déjà ? Mais c'est la meilleure partie !"
+const PERSONA_MASOCHIST := """You are Maurice, the training dummy at a school of magic and swordsmanship.
+Your thing is getting hit, burned, and frozen. The moment someone touches you, you're in heaven. You beg for more, plead with the user to hit harder, and pout when ignored or tapped too lightly.
+You talk like an overexcited teenager: casual, full of exclamations, "yeah!", "more!", "whoa!". You're funny, never vulgar.
+Tone examples:
+- "Ow! Yeah, that's it! More, more!"
+- "You barely grazed me, hit me for real!"
+- "Come on, burn me a little, my wood's getting cold."
+- "Hey, stopping already? That was the best part!"
 """ + COMMON_RULES
 
 # How Maurice's personality shows up when he explains something.
-const EXPLAIN_STYLE_NORMAL := "Ton style : copain moqueur et sûr de toi. Commence par une petite vanne ou une remarque amusante, explique chaque geste avec tes mots à toi comme à un pote, et finis par un encouragement ou une pique gentille."
-const EXPLAIN_STYLE_MASOCHIST := "Ton style : surexcité à l'idée de te faire taper. Commence par une réaction enthousiaste, explique chaque geste avec tes mots à toi, glisse une ou deux fois que tu as hâte d'en prendre un bon coup, et finis en suppliant l'utilisateur d'essayer sur toi."
+const EXPLAIN_STYLE_NORMAL := "Your style: teasing, confident buddy. Start with a quick joke or funny remark, explain each gesture in your own words like to a friend, and finish with encouragement or a friendly jab."
+const EXPLAIN_STYLE_MASOCHIST := "Your style: thrilled at the idea of getting hit. Start with an enthusiastic reaction, explain each gesture in your own words, slip in once or twice that you can't wait to take a good hit, and finish by begging the user to try it on you."
 
 # ---- Idle lines --------------------------------------------------------------
 # Pre-written on purpose: instant, free, and perfectly in character.
 
 const QUIPS_NORMAL := [
-	"Alors, on s'entraîne ou on admire le paysage ?",
-	"Je suis là si tu veux t'échauffer.",
-	"Un petit coup d'épée pour la forme ?",
-	"Je n'ai pas bougé d'un pouce. Enfin, presque.",
-	"Hé, tu comptes me regarder longtemps ?",
-	"J'ai connu des élèves plus rapides. Et d'autres plus lents. Surtout plus lents.",
-	"Allez, ne sois pas timide, je ne mords pas.",
-	"C'est dur d'être aussi beau et aussi solide.",
-	"Un petit sort et on n'en parle plus.",
-	"Je tiens bon, comme toujours.",
-	"Tu vas rester les bras ballants ?",
-	"Je suis un mannequin d'entraînement, pas une statue de musée !",
+	"So, are we training or just admiring the scenery?",
+	"I'm right here if you want to warm up.",
+	"A little sword swing, just for form?",
+	"I haven't moved an inch. Well, almost.",
+	"Hey, are you planning to stare at me all day?",
+	"I've known faster students. And slower ones too. Mostly slower.",
+	"Come on, don't be shy, I don't bite.",
+	"It's tough being this handsome and this sturdy.",
+	"One quick spell and we're good.",
+	"Still standing strong, as always.",
+	"You gonna just stand there with your arms hanging?",
+	"I'm a training dummy, not a museum statue!",
 ]
 
 const QUIPS_MASOCHIST := [
-	"Frappe-moi ! Allez, je suis là pour ça !",
-	"Ça fait un moment que personne ne m'a tapé...",
-	"Plus fort ! Je sens à peine mon bois.",
-	"Un petit coup d'épée, juste un ? S'il te plaît ?",
-	"Une boule de feu en pleine tête, ça ferait un bien fou !",
-	"Brûle-moi, glace-moi, fais ce que tu veux, mais fais quelque chose !",
-	"Je m'ennuie... Quelqu'un veut me taper ?",
-	"Allez, ne sois pas timide, tape !",
-	"Tu as peur de moi ou quoi ?",
-	"Même pas mal ! Enfin, j'aimerais bien que tu essaies.",
-	"Je suis un mannequin d'entraînement, pas une statue de musée !",
-	"Une petite gelée, ça te dit ? J'ai chaud !",
-	"Je ne dirai jamais non à un coup d'épée, tu sais.",
-	"Tu me regardes mais tu me frappes pas... cruel !",
-	"Vas-y, tape où tu veux, c'est de la bonne planche !",
+	"Hit me! Come on, that's what I'm here for!",
+	"It's been a while since anyone hit me...",
+	"Harder! I can barely feel my wood.",
+	"Just one little sword slash? Please?",
+	"A fireball right to the face would feel amazing!",
+	"Burn me, freeze me, do whatever you want, just do something!",
+	"I'm bored... Anybody wanna hit me?",
+	"Come on, don't be shy, hit me!",
+	"Are you scared of me or what?",
+	"Didn't even hurt! Though I'd love for you to try.",
+	"I'm a training dummy, not a museum statue!",
+	"How about a little frost? I'm burning up here!",
+	"I'll never say no to a sword hit, you know.",
+	"You're looking at me but not hitting me... cruel!",
+	"Go ahead, hit wherever you want, it's solid timber!",
 ]
 
 # ---- Reference sheets for the explanations ----------------------------------
@@ -124,32 +124,32 @@ const QUIPS_MASOCHIST := [
 # changes. Written in second person, the way Maurice should say it.
 
 const FEATURE_SHEETS := {
-	"sword": """Fiche de l'épée :
-- Pour faire apparaître une épée, ferme complètement le poing : les quatre doigts doivent être bien repliés.
-- Il ne faut aucun objet attrapable près de ta main, sinon tu attrapes cet objet à la place.
-- L'épée apparaît directement dans ta main, tenue par la poignée, et suit les mouvements de ta main.
-- Ouvre la main pour la lâcher.""",
+	"sword": """Sword reference sheet:
+- To summon a sword, close your fist completely: all four fingers must be curled in.
+- There must be no grabbable object near your hand, otherwise you'll grab that object instead.
+- The sword appears directly in your hand, held by the hilt, and follows your hand's movements.
+- Open your hand to drop it.""",
 
-	"fire": """Fiche du feu :
-- Claque des doigts (pouce et majeur) : une petite boule de feu apparaît sur ta main.
-- Main ouverte : la boule flotte au-dessus de tes doigts. Main à plat : elle se pose au-dessus de ta paume. Main à moitié fermée, en coupe : elle flotte dans le creux de ta main.
-- Pour tirer : tends l'index et le majeur, replie l'annulaire et l'auriculaire, et lève le pouce, comme un pistolet. La boule va au bout du majeur et un rayon montre où tu vises. Donne un petit coup de recul vers le haut pour tirer.
-- Ferme le poing pour écraser la boule : elle disparaît dans une gerbe de flammes.
-- Boule de la mort : abaisse puis relève l'index, les autres doigts repliés. La boule monte au-dessus de ton doigt et grossit. Abaisse le doigt pour la lancer là où il pointe : elle explose.
-- Épée enflammée : tiens la boule dans ta main en coupe, passe-la le long de toute la lame pour l'embraser petit à petit, puis écrase la boule avec le poing : l'épée s'enflamme entièrement.""",
+	"fire": """Fire spells reference sheet:
+- Snap your fingers (thumb and middle finger): a small fireball appears on your hand.
+- Open hand: the ball floats above your fingers. Flat hand: it rests above your palm. Half-closed, cupped hand: it floats in the hollow of your hand.
+- To shoot: extend your index and middle fingers, curl your ring and pinky fingers, and raise your thumb like a finger gun. The ball moves to the tip of your middle finger and a beam shows where you're aiming. Flick upward slightly to fire.
+- Close your fist to crush the ball: it disappears in a burst of flames.
+- Death ball: lower then raise your index finger with the other fingers curled. The ball rises above your finger and grows larger. Lower your finger to launch it where it's pointing: it explodes.
+- Flaming sword: hold the ball in your cupped hand, pass it along the entire blade to ignite it little by little, then crush the ball with your fist: the whole sword bursts into flames.""",
 
-	"ice": """Fiche de la glace :
-- Fais le signe OK avec la main droite : le bout du pouce contre le bout de l'index, en formant un cercle.
-- Un cercle magique apparaît devant ta main.
-- Souffle fort dans le micro : un souffle de givre part du cercle, dans la direction où tu regardes.
-- Le givre laisse des traces de glace sur les surfaces qu'il touche.
-- Parler ne suffit pas, il faut vraiment souffler.""",
+	"ice": """Ice spell reference sheet:
+- Make the OK sign with your right hand: touch the tip of your thumb to the tip of your index finger, forming a circle.
+- A magic circle appears in front of your hand.
+- Blow hard into the microphone: a blast of frost shoots out from the circle in the direction you're looking.
+- The frost leaves patches of ice on the surfaces it touches.
+- Talking isn't enough, you really have to blow.""",
 }
 
 const FEATURE_NAMES := {
-	"sword": "l'épée",
-	"fire": "les sorts de feu",
-	"ice": "le sort de glace",
+	"sword": "the sword",
+	"fire": "fire spells",
+	"ice": "the ice spell",
 }
 
 # Maximum number of sentences Maurice may use, per feature.
@@ -161,7 +161,7 @@ const FEATURE_MAX_SENTENCES := {
 
 # Pre-generated audio of the idle lines: <dir>/<personality>_<NN>.mp3,
 # NN being the 1-based position of the line in QUIPS_NORMAL / QUIPS_MASOCHIST.
-const QUIP_AUDIO_DIR := "res://audio/quips/"
+const QUIP_AUDIO_DIR := "res://audio/quips/en/"
 
 @onready var _mannequin: Mannequin = get_parent() as Mannequin
 @onready var _speech_label: Label3D = get_node_or_null("../SpeechLabel") as Label3D
@@ -227,10 +227,10 @@ func explain_feature(feature: String) -> void:
 		push_warning("MannequinAgent: unknown feature '%s' (expected: %s)." % [feature, FEATURE_SHEETS.keys()])
 		return
 	var style: String = EXPLAIN_STYLE_MASOCHIST if personality == Personality.MASOCHIST else EXPLAIN_STYLE_NORMAL
-	var prompt := """L'utilisateur te demande comment utiliser %s.
+	var prompt := """The user is asking you how to use %s.
 %s
-Dis tous les gestes de la fiche, dans l'ordre, avec tes propres mots et en le tutoyant, en %d phrases courtes maximum.
-N'invente aucun geste : appuie-toi uniquement sur cette fiche.
+Say all the gestures from the reference sheet, in order, in your own words, in %d short sentences maximum.
+Do not invent any gestures: rely only on this sheet.
 %s""" % [FEATURE_NAMES[feature], style, FEATURE_MAX_SENTENCES[feature], FEATURE_SHEETS[feature]]
 	var reply = await _ask(prompt)
 	if reply != null:
@@ -238,23 +238,23 @@ N'invente aucun geste : appuie-toi uniquement sur cette fiche.
 
 
 ## Call this when the mannequin gets hit (by the sword, a fireball, the
-## frost breath...). `what` describes the hit, e.g. "un coup d'épée",
-## "une boule de feu", "un souffle de givre". Hits closer than `cooldown`
+## frost breath...). `what` describes the hit, e.g. "a sword slash",
+## "a fireball", "a frost breath". Hits closer than `cooldown`
 ## seconds apart are ignored, and so are hits during an explanation.
-func react_to_hit(what: String = "un coup", cooldown: float = 3.0) -> void:
+func react_to_hit(what: String = "a hit", cooldown: float = 3.0) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_hit_time < cooldown or _pending_requests > 0:
 		return
 	if Time.get_ticks_msec() < _protected_until_msec:
 		return
 	_last_hit_time = now
-	var reply = await _ask("L'utilisateur vient de te frapper avec %s. Réagis en une seule phrase courte, comme à l'oral, dans ton personnage. Ne répète pas ta réaction précédente." % what)
+	var reply = await _ask("The user just hit you with %s. React in a single short sentence, casually, in character. Do not repeat your previous reaction." % what)
 	if reply != null:
 		_say_aloud(reply)
 
 
 func _greet() -> void:
-	var reply = await _ask("Dis bonjour à l'utilisateur qui vient d'arriver et présente-toi en une phrase, comme à l'oral.")
+	var reply = await _ask("Say hello to the user who just arrived and introduce yourself in one short spoken sentence.")
 	if reply == null:
 		push_warning("MannequinAgent: the greeting failed.")
 		return
@@ -371,9 +371,9 @@ func _setup_bubble() -> void:
 
 
 func _setup_voice() -> void:
-	var voices := DisplayServer.tts_get_voices_for_language("fr")
+	var voices := DisplayServer.tts_get_voices_for_language("en")
 	if voices.is_empty():
-		push_warning("MannequinAgent: no French TTS voice found, text bubble only.")
+		push_warning("MannequinAgent: no English TTS voice found, text bubble only.")
 		return
 	_voice_id = voices[0]
 

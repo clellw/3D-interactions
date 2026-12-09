@@ -102,3 +102,5 @@ outline_size = 8
 [node name="Voice" type="AudioStreamPlayer3D" parent="." unique_id=1511586051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.5, 0)
 script = ExtResource("4_vfki0")
+voice_id_normal = "JBFqnCBsd6RMkjVDRZzb"
+voice_id_masochist = "JBFqnCBsd6RMkjVDRZzb"

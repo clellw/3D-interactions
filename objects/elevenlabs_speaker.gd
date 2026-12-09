@@ -23,7 +23,7 @@ const CACHE_DIR := "user://tts_cache/"
 ## ElevenLabs model: eleven_flash_v2_5 is fast, eleven_multilingual_v2 is richer.
 @export var model_id: String = "eleven_flash_v2_5"
 ## Language code sent to the API (empty to let the model decide).
-@export var language_code: String = "fr"
+@export var language_code: String = "en"
 ## Audio format of the answer (mp3_* or wav_*).
 @export var output_format: String = "mp3_44100_64"
 ## Lower values give a more expressive, less steady voice.
