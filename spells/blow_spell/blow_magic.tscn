@@ -10,6 +10,8 @@
 script = ExtResource("1_8qk8a")
 
 [node name="FrostBreath" parent="." unique_id=662737621 instance=ExtResource("2_w7a0w")]
+decal_cd = 0.12
+enabled = false
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1853719569]
 stream = SubResource("AudioStreamMicrophone_nbo6f")

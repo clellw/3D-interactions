@@ -5,7 +5,7 @@ extends Node3D
 @export_group("Animation")
 @export var duration := 3.0              # durée d'une expansion (s)
 @export var pause_between := 0.8         # pause avant de relancer (s)
-@export var loop := true
+@export var loop := false
 @export var start_radius := 0.3
 @export var end_radius := 10.0
 
