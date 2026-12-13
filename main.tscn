@@ -11,15 +11,15 @@
 [ext_resource type="Script" uid="uid://qxqkpy1ruwrd" path="res://gestures/finger_snap_detector.gd" id="9_snap"]
 [ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="10_4c57u"]
 [ext_resource type="Script" uid="uid://4phlv5tt20kt" path="res://gestures/death_ball.gd" id="10_death"]
+[ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="10_vivmo"]
 [ext_resource type="Script" uid="uid://coxvdw7emgvdp" path="res://body/player_body.gd" id="11_body"]
+[ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://da0w5myct8kwa" path="res://addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb" id="12_knight"]
 [ext_resource type="Script" uid="uid://6p1rrkj3tsj7" path="res://objects/sword_sheath.gd" id="13_sheath"]
+[ext_resource type="Script" path="res://voice_recognition_loader.gd" id="13_voiceloader"]
+[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 [ext_resource type="PackedScene" path="res://objects/torch.tscn" id="15_torch"]
 [ext_resource type="Script" uid="uid://hey6c07yk48q" path="res://objects/torch_room.gd" id="16_torchroom"]
-[ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="10_vivmo"]
-[ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
-[ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
-[ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -246,7 +246,10 @@ influence = 1.0
 script = ExtResource("8_gdsnk")
 grip_action = "pickup"
 
-[node name="voiceRecognition" parent="XROrigin3D" unique_id=177794557 instance=ExtResource("13_ycdy4")]
+[node name="VoiceRecognitionLoader" type="Node" parent="XROrigin3D" node_paths=PackedStringArray("add_to", "electricity")]
+script = ExtResource("13_voiceloader")
+add_to = NodePath("..")
+electricity = NodePath("../Electricity")
 
 [node name="thunder_spell" parent="XROrigin3D" unique_id=1033298269 instance=ExtResource("14_w48qg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -0.5)
@@ -405,7 +408,6 @@ script = ExtResource("16_torchroom")
 world_environment = NodePath("../WorldEnvironment")
 
 [connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
-[connection signal="thunder_spell" from="XROrigin3D/voiceRecognition" to="XROrigin3D/Electricity" method="_on_voice_recognition_thunder_spell"]
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]

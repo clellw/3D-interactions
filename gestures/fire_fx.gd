@@ -2,8 +2,8 @@ class_name FireFX
 extends RefCounted
 
 ## Shared toolbox to build fire effects in code (no texture or scene needed).
-## Used by BigFireball. (HandOrb and SwordFire contain their
-## own copy of the same technique.)
+## Used by BigFireball, SwordFrost and SwordWave (the ice ramps below work the
+## same way). (HandOrb and SwordFire contain their own copy of the technique.)
 ##
 ## The technique:
 ## - Every piece of fire is a camera-facing quad (billboard) with a soft round
@@ -96,6 +96,20 @@ static func smoke_ramp() -> Gradient:
 		[ 0.0, 0.5, 1.0 ])
 
 
+## Ice: white -> pale blue -> deep blue -> transparent (shards, frost sparkles).
+static func ice_ramp() -> Gradient:
+	return gradient(
+		[ Color(1.0, 1.0, 1.0, 1.0), Color(0.6, 0.9, 1.0, 0.9), Color(0.3, 0.6, 1.0, 0.5), Color(0.2, 0.4, 0.9, 0.0) ],
+		[ 0.0, 0.25, 0.6, 1.0 ])
+
+
+## Cold mist (use with additive = false): fades in, then out.
+static func mist_ramp() -> Gradient:
+	return gradient(
+		[ Color(0.85, 0.95, 1.0, 0.0), Color(0.85, 0.95, 1.0, 0.25), Color(0.9, 0.95, 1.0, 0.0) ],
+		[ 0.0, 0.3, 1.0 ])
+
+
 ## Continuous flame emitter (not one-shot). Add it as a child of something.
 static func flame_emitter(amount : int, lifetime : float, size : float, emission_radius : float) -> CPUParticles3D:
 	var flames := CPUParticles3D.new()
@@ -149,9 +163,10 @@ static func burst(parent : Node, frame : Transform3D, amount : int, lifetime : f
 
 
 ## Short flash of light that fades out, added as a child of `parent`.
-static func flash(parent : Node3D, energy : float, light_range : float, duration : float) -> void:
+static func flash(parent : Node3D, energy : float, light_range : float, duration : float,
+		color : Color = Color(1.0, 0.5, 0.15)) -> void:
 	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.5, 0.15)
+	light.light_color = color
 	light.omni_range = light_range
 	light.light_energy = energy
 	parent.add_child(light)
