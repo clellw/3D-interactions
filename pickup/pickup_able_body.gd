@@ -70,10 +70,15 @@ func pick_up(pick_up_by) -> void:
 
 	# Remember some state we want to reapply on release.
 	original_parent = get_parent()
+	# Drawn from a sheath (SwordSheath): once released it belongs to the
+	# scene, not to the sheath. Putting it back is handled by the sheath
+	# itself (see let_go()).
+	if original_parent.is_in_group(&"sword_sheaths"):
+		original_parent = get_tree().current_scene
 	var current_transform = global_transform
 
 	# Remove us from our old parent.
-	original_parent.remove_child(self)
+	get_parent().remove_child(self)
 
 	# Process our pickup.
 	picked_up_by = pick_up_by
@@ -207,6 +212,13 @@ func let_go() -> void:
 
 	# Remember our current transform.
 	var current_transform = global_transform
+
+	# Released close to an empty sheath: it slides back in instead of
+	# dropping (SwordSheath.try_insert() takes care of re-parenting us).
+	for sheath in get_tree().get_nodes_in_group(&"sword_sheaths"):
+		if sheath.try_insert(self, current_transform):
+			picked_up_by = null
+			return
 
 	# Remove us from what picked us up.
 	picked_up_by.remove_child(self)

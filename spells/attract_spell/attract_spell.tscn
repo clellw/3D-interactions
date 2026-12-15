@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c1j0y4mxr2c0a"]
 
-[ext_resource type="Script" uid="uid://bom34n1o4na26" path="res://spells/attract_spell/attract_spell.gd" id="1_attract"]
+[ext_resource type="Script" uid="uid://dl1xl5bvbut3w" path="res://spells/attract_spell/attract_spell.gd" id="1_attract"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_outer"]
 transparency = 1
@@ -68,6 +68,7 @@ rings = 8
 
 [node name="AttractSpell" type="Node3D" unique_id=1401151204]
 script = ExtResource("1_attract")
+yank_impulse_strength = 25.0
 
 [node name="RayCast3D" type="RayCast3D" parent="." unique_id=1401151205]
 top_level = true

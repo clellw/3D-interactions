@@ -181,6 +181,26 @@ func is_on_fire() -> bool:
 	return state == State.IGNITED
 
 
+## Puts the fire out: the flames die out (COOLING). Called by SwordStrike when
+## the fire leaves the blade as a sword wave, and by SwordFrost when frost is
+## blown on the burning (or charging) blade.
+func extinguish() -> void:
+	if state == State.IDLE or state == State.COOLING:
+		return
+	_start_cooling()
+
+
+## Blade geometry, shared with SwordFrost and SwordStrike (same blade).
+## Transform (in the sword's local space) at a fraction t of the blade
+## (0 = bottom, 1 = tip), with its Y axis along the blade.
+func get_blade_frame(t : float) -> Transform3D:
+	return _blade_frame(t)
+
+
+func get_blade_length() -> float:
+	return _blade_length()
+
+
 # ---- Imbuing ----------------------------------------------------------------
 
 func _absorb_heat_from_orbs(delta : float) -> void:
@@ -207,6 +227,7 @@ func _absorb_heat_from_orbs(delta : float) -> void:
 					_segment_pop(i)
 
 		if heated:
+			_melt_frost()
 			_charging_orb = orb
 			if state != State.CHARGING:
 				state = State.CHARGING
@@ -215,6 +236,13 @@ func _absorb_heat_from_orbs(delta : float) -> void:
 		state = State.CHARGED
 		_add_flash(self, 1.0, 0.8, 0.3, _light.position)
 		charged.emit()
+
+
+## Only one element at a time on the blade: the fireball melts the ice.
+func _melt_frost() -> void:
+	for node in get_parent().get_children():
+		if node is SwordFrost and node.state != SwordFrost.State.IDLE:
+			node.thaw()
 
 
 func _is_orb_alive(orb : Node) -> bool:

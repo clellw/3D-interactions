@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://bqh1uqn0q7vwg"]
+
+[ext_resource type="Script" uid="uid://mmogyjkp1fg" path="res://pillar_demo.gd" id="1_mygiy"]
+[ext_resource type="Script" uid="uid://dasodh7xyu0by" path="res://rock_pillar.gd" id="1_pillar"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.08, 0.1, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.5, 0.6, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.8
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(60, 60)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.22, 0.19, 0.17, 1)
+
+[node name="PillarDemo" type="Node3D" unique_id=1718646266]
+script = ExtResource("1_mygiy")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2114882012]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1561984924]
+transform = Transform3D(0.866, -0.383, 0.3214, 0, 0.6428, 0.766, -0.5, -0.6634, 0.5567, 0, 8, 0)
+light_energy = 0.9
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=955505858]
+transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 0, 4, 10)
+fov = 70.0
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=926340537]
+visible = false
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+
+[node name="RockPillar" type="Node3D" parent="." unique_id=1420545306]
+script = ExtResource("1_pillar")
+
+[connection signal="both_hands_raised" from="." to="RockPillar" method="_on_pillar_demo_both_hands_raised"]

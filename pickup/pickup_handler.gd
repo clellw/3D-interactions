@@ -43,6 +43,17 @@ signal sword_dropped(body: PickupAbleBody3D)
 # Relative, so holding a box with a loosely closed hand doesn't drop it.
 @export_range(0.05, 0.6) var release_open_delta : float = 0.2
 
+# Hand tracking often loses the hand during fast moves (e.g. a sword swing:
+# the cameras can't see the fingers anymore). The headset then reports the
+# grip as released, which used to drop (throw) the held object. While the
+# hand is lost we keep holding it, frozen where the hand was last seen, for
+# at most this long (seconds). Only if the hand was tracked during the hold
+# (with controllers nothing changes).
+@export var tracking_lost_grace : float = 2.0
+# A release must last this long to count (seconds). Filters the glitchy
+# frames just before the hand is lost, where the grip already reads released.
+@export var release_confirm_time : float = 0.06
+
 var closest_body : PickupAbleBody3D
 var picked_up_body: PickupAbleBody3D
 var was_pickup_pressed : bool = false
@@ -51,6 +62,13 @@ var _held_min_straightness : float = 1.0
 var _held_min_for : PickupAbleBody3D = null
 # Original local position from the scene, used as fallback without hand tracking.
 var _fallback_local_position : Vector3
+# Tracking loss while holding (see tracking_lost_grace).
+var _hold_state_for : PickupAbleBody3D = null
+var _held_with_hand_tracking : bool = false
+var _tracking_lost_for : float = 0.0
+var _release_for : float = 0.0
+var _keeping_hand_visible : bool = false
+var _saved_show_when_tracked : bool = true
 
 const FINGER_CHAINS := [
 	[ XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
@@ -297,7 +315,7 @@ func _process(_delta : float) -> void:
 
 
 # Called every physics frame
-func _physics_process(_delta : float) -> void:
+func _physics_process(delta : float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_update_hand_tracking_position()
@@ -336,6 +354,10 @@ func _physics_process(_delta : float) -> void:
 	if picked_up_body:
 		var hand_opened : bool = _hand_opened_while_holding(straightness)
 		if not pickup_pressed or hand_opened:
+			_release_for += delta
+		else:
+			_release_for = 0.0
+		if _release_for >= release_confirm_time or _tracking_lost_for >= tracking_lost_grace:
 			if hand_opened and pickup_pressed:
 				print("Released by opening the hand")
 			var dropped := picked_up_body
