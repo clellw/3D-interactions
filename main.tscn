@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://bg6w8rghaun0c" path="res://voice_recognition.tscn" id="13_ycdy4"]
 [ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
+[ext_resource type="PackedScene" uid="uid://dgbh2ndlpdsay" path="res://objects/drawer/drawer.tscn" id="16_2cqfq"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -28,6 +29,8 @@ background_mode = 2
 sky = SubResource("Sky_tsis2")
 tonemap_mode = 4
 glow_enabled = true
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_1xdq2"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n148m"]
 albedo_color = Color(0.1417195, 0.058427498, 0.0088423565, 1)
@@ -111,6 +114,11 @@ environment = SubResource("Environment_0xu52")
 transform = Transform3D(0.397904, -0.794516, 0.458712, 0, 0.499998, 0.866026, -0.917427, -0.344595, 0.198951, 0, 95, 0)
 directional_shadow_max_distance = 10.0
 
+[node name="FloorCol" type="StaticBody3D" parent="." unique_id=1199974375]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorCol" unique_id=1024202995]
+shape = SubResource("WorldBoundaryShape3D_1xdq2")
+
 [node name="Floor" type="MeshInstance3D" parent="." unique_id=2075817668]
 mesh = SubResource("PlaneMesh_6hhse")
 
@@ -146,6 +154,7 @@ mesh = SubResource("SphereMesh_d5x0p")
 
 [node name="PickupHandler" parent="XROrigin3D/LeftHandController" unique_id=1692466426 instance=ExtResource("3_sg1io")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0, 0)
+detect_range = 0.05
 
 [node name="RightHandController" type="XRController3D" parent="XROrigin3D" unique_id=573945542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -0.5)
@@ -160,6 +169,7 @@ skeleton = NodePath("../../LeftHandController")
 
 [node name="PickupHandler" parent="XROrigin3D/RightHandController" unique_id=287391616 instance=ExtResource("3_sg1io")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0, 0)
+detect_range = 0.05
 
 [node name="LeftHandMesh" type="XRNode3D" parent="XROrigin3D" unique_id=128183319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, -0.5)
@@ -168,9 +178,9 @@ script = ExtResource("7_yj2fr")
 
 [node name="LeftHandHumanoid2" parent="XROrigin3D/LeftHandMesh" unique_id=1103021127 instance=ExtResource("2_3hxem")]
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 195652137) index="1" unique_id=1973581196]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2073369260) index="1" unique_id=1973581196]
 
-[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 195652137) index="2" unique_id=554109447]
+[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2073369260) index="2" unique_id=554109447]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -198,10 +208,10 @@ hand = 1
 
 [node name="RightHandHumanoid2" parent="XROrigin3D/RightHandMesh" unique_id=90653821 instance=ExtResource("3_oifi1")]
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 1948352909) index="1" unique_id=1677190653]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 86910651) index="1" unique_id=1677190653]
 hand_tracker = &"/user/hand_tracker/right"
 
-[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 1948352909) index="2" unique_id=1145812469]
+[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 86910651) index="2" unique_id=1145812469]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -305,6 +315,9 @@ use_collision = true
 radius = 1.0
 height = 10.0
 sides = 10
+
+[node name="Drawer" parent="." unique_id=1043518879 instance=ExtResource("16_2cqfq")]
+transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, -2, 0.14456987, -1)
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]

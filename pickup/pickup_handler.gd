@@ -10,9 +10,6 @@ extends Area3D
 signal sword_taken(body: PickupAbleBody3D)
 signal sword_dropped(body: PickupAbleBody3D)
 
-# Scene instantiated when the fist gesture is made with nothing in range.
-@export var magic_body_scene : PackedScene = preload("res://objects/sword.tscn")
-
 # Detect range specifies within what radius we detect
 # objects we can pick up.
 @export var detect_range : float = 0.3:
@@ -26,11 +23,18 @@ signal sword_dropped(body: PickupAbleBody3D)
 # action map that triggers our pickup function.
 @export var pickup_action : String = "pickup"
 
+# When hand tracking is active, position this handler directly at the hand's
+# palm/grip centre computed from XRHandTracker joints. This makes left and
+# right hand detection identical regardless of OpenXR palm_pose axis quirks.
+# Falls back to the node's scene position when using controllers.
+@export var follow_hand_tracking_palm : bool = true
+
 # A finger counts as curled when its straightness is below this value.
 # Straightness = (distance from finger base to tip) / (finger length measured
 # bone by bone): ~1.0 for a straight finger, ~0.4 for a fully curled one.
-# All 4 fingers (index, middle, ring, pinky) must be curled to spawn the sword.
-@export_range(0.3, 1.0) var fist_curl_threshold : float = 0.6
+# Set high enough (~0.75) so gripping a handle in the palm counts without
+# needing a fully clenched fist.
+@export_range(0.3, 1.0) var grab_curl_threshold : float = 0.75
 
 # Release by opening the hand (hand tracking): while holding, we remember how
 # closed the hand got (lowest average finger straightness). As soon as the
@@ -42,11 +46,11 @@ signal sword_dropped(body: PickupAbleBody3D)
 var closest_body : PickupAbleBody3D
 var picked_up_body: PickupAbleBody3D
 var was_pickup_pressed : bool = false
-# Pickup pressed with nothing in range: we spawn as soon as the fist is full.
-var waiting_for_fist : bool = false
 # Most closed the hand has been while holding the current object.
 var _held_min_straightness : float = 1.0
 var _held_min_for : PickupAbleBody3D = null
+# Original local position from the scene, used as fallback without hand tracking.
+var _fallback_local_position : Vector3
 
 const FINGER_CHAINS := [
 	[ XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
@@ -63,22 +67,6 @@ const FINGER_CHAINS := [
 	  XRHandTracker.HAND_JOINT_PINKY_FINGER_TIP ],
 ]
 
-# Creates a new pickable body at our position and returns it.
-func _spawn_magic_body() -> PickupAbleBody3D:
-	if not magic_body_scene:
-		return null
-
-	var body := magic_body_scene.instantiate() as PickupAbleBody3D
-	if not body:
-		push_warning("PickupHandler: magic_body_scene must use PickupAbleBody3D")
-		return null
-
-	# It needs a parent first, because pick_up() remembers it
-	# as the original parent and re-attaches the body there on release.
-	get_tree().current_scene.add_child(body)
-	body.global_transform = global_transform
-	return body
-
 # Update our detection range.
 func _update_detect_range() -> void:
 	var shape : SphereShape3D = $CollisionShape3D.shape
@@ -86,7 +74,8 @@ func _update_detect_range() -> void:
 		shape.radius = detect_range
 
 
-# Update our closest body.
+# Update our closest body by querying overlapping shapes directly from the
+# physics space (avoids any signal desync after reparenting/unfreezing bodies).
 func _update_closest_body() -> void:
 	# Do not do this when we're in the editor.
 	if Engine.is_editor_hint():
@@ -100,16 +89,42 @@ func _update_closest_body() -> void:
 
 		return
 
-	# Find the body that is currently the closest.
+	var col_shape : CollisionShape3D = $CollisionShape3D
+	if not col_shape or not col_shape.shape:
+		return
+
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = col_shape.shape
+	query.transform = col_shape.global_transform
+	query.collision_mask = collision_mask
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+
+	var hits : Array[Dictionary] = get_world_3d().direct_space_state.intersect_shape(query, 32)
+
+	# Find the body that is currently the closest among grabbable shapes.
 	var new_closest_body : PickupAbleBody3D
 	var closest_distance : float = 1000000.0
 
-	for body in get_overlapping_bodies():
-		if body is PickupAbleBody3D and not body.is_picked_up():
-			var distance_squared = (body.global_position - global_position).length_squared()
-			if distance_squared < closest_distance:
-				new_closest_body = body
-				closest_distance = distance_squared
+	for hit in hits:
+		var body := hit.get("collider") as PickupAbleBody3D
+		if not body or body.is_picked_up():
+			continue
+
+		var shape_index : int = hit.get("shape", -1)
+		var owner_id : int = body.shape_find_owner(shape_index)
+		var shape_node := body.shape_owner_get_owner(owner_id) as Node3D
+		if not body.can_grab_shape(shape_node):
+			continue
+
+		var grab_pos : Vector3 = body.global_position
+		if not body.grabbable_shapes.is_empty() and shape_node:
+			grab_pos = shape_node.global_position
+
+		var distance_squared : float = (grab_pos - global_position).length_squared()
+		if distance_squared < closest_distance:
+			new_closest_body = body
+			closest_distance = distance_squared
 
 	# Unchanged? Just exit
 	if closest_body == new_closest_body:
@@ -136,12 +151,8 @@ func _get_parent_controller() -> XRController3D:
 	return null
 
 
-# Straightness of the index, middle, ring and pinky fingers of our hand,
-# from the hand tracking joints. Straightness = (distance from finger base to
-# tip) / (finger length measured bone by bone): ~1.0 straight, ~0.4 curled.
-# Returns null if there is no hand tracking data (e.g. holding controllers),
-# and an empty array if some joints aren't visible this frame.
-func _finger_straightness():
+# Get the active XRHandTracker for our hand, or null if hand tracking is unavailable.
+func _get_hand_tracker() -> XRHandTracker:
 	var controller : XRController3D = _get_parent_controller()
 	if not controller:
 		return null
@@ -156,6 +167,63 @@ func _finger_straightness():
 
 	var hand_tracker : XRHandTracker = XRServer.get_tracker(tracker_name)
 	if not hand_tracker or not hand_tracker.has_tracking_data:
+		return null
+	return hand_tracker
+
+
+# World position at the centre of the hand's grip (midpoint between the palm
+# and the 4 intermediate finger joints), or null without hand tracking.
+# Identical and symmetric on both left and right hands across all headsets.
+func _get_hand_palm_position() -> Variant:
+	var controller : XRController3D = _get_parent_controller()
+	if not controller:
+		return null
+	var origin := controller.get_parent() as Node3D
+	if not origin:
+		return null
+
+	var hand_tracker : XRHandTracker = _get_hand_tracker()
+	if not hand_tracker:
+		return null
+
+	var palm_joint := XRHandTracker.HAND_JOINT_PALM
+	if not (hand_tracker.get_hand_joint_flags(palm_joint) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
+		return null
+
+	var palm_pos : Vector3 = origin.global_transform * hand_tracker.get_hand_joint_transform(palm_joint).origin
+	var finger_joints := [
+		XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE,
+		XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_INTERMEDIATE,
+		XRHandTracker.HAND_JOINT_RING_FINGER_PHALANX_INTERMEDIATE,
+		XRHandTracker.HAND_JOINT_PINKY_FINGER_PHALANX_INTERMEDIATE,
+	]
+	var fingers_sum := Vector3.ZERO
+	for joint in finger_joints:
+		if not (hand_tracker.get_hand_joint_flags(joint) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
+			return palm_pos
+		fingers_sum += origin.global_transform * hand_tracker.get_hand_joint_transform(joint).origin
+
+	return (palm_pos + fingers_sum / 4.0) * 0.5
+
+
+func _update_hand_tracking_position() -> void:
+	if not follow_hand_tracking_palm:
+		return
+	var palm_pos : Variant = _get_hand_palm_position()
+	if palm_pos != null:
+		global_position = palm_pos
+	else:
+		position = _fallback_local_position
+
+
+# Straightness of the index, middle, ring and pinky fingers of our hand,
+# from the hand tracking joints. Straightness = (distance from finger base to
+# tip) / (finger length measured bone by bone): ~1.0 straight, ~0.4 curled.
+# Returns null if there is no hand tracking data (e.g. holding controllers),
+# and an empty array if some joints aren't visible this frame.
+func _finger_straightness():
+	var hand_tracker : XRHandTracker = _get_hand_tracker()
+	if not hand_tracker:
 		return null
 
 	var result : Array[float] = []
@@ -176,31 +244,22 @@ func _finger_straightness():
 	return result
 
 
-# True if the hand holding this handler is making a full fist (index, middle,
-# ring and pinky all curled), based on hand tracking joints.
-# Without hand tracking data (e.g. holding controllers) there are no finger
-# joints to check, so we return true and the pickup action alone decides.
-func _is_full_fist() -> bool:
-	var straightness = _finger_straightness()
-	if straightness == null:
-		return true
-	if straightness.is_empty():
-		return false # can't see all fingers: don't spawn yet
+# True if all 4 fingers are curled below threshold.
+func _all_fingers_curled(straightness : Array, threshold : float) -> bool:
 	for value in straightness:
-		if value > fist_curl_threshold:
-			return false # this finger isn't curled enough
+		if value > threshold:
+			return false
 	return true
 
 
 # True when the fingers have clearly opened since the object was grabbed
 # (see release_open_delta). Always false without hand tracking.
-func _hand_opened_while_holding() -> bool:
+func _hand_opened_while_holding(straightness) -> bool:
 	if _held_min_for != picked_up_body:
 		# New object: start tracking from scratch.
 		_held_min_for = picked_up_body
 		_held_min_straightness = 1.0
 
-	var straightness = _finger_straightness()
 	if straightness == null or straightness.is_empty():
 		return false
 
@@ -221,24 +280,9 @@ func get_hand_index() -> int:
 	return -1
 
 
-# True if the finger snap detector of our hand currently has a fireball
-# (see gestures/finger_snap_detector.gd).
-func _hand_has_orb() -> bool:
-	# A death ball being held on a finger (DeathBall): the curled fingers
-	# around the raised index must not spawn the sword either.
-	for spell in get_tree().get_nodes_in_group(&"death_balls"):
-		if spell.is_busy():
-			return true
-
-	var hand_index : int = get_hand_index()
-	for detector in get_tree().get_nodes_in_group(&"finger_snap_detectors"):
-		if detector.hand == hand_index and detector.has_active_orb():
-			return true
-	return false
-
-
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	_fallback_local_position = position
 	if not Engine.is_editor_hint():
 		# Lets the finger snap detectors find us.
 		add_to_group(&"pickup_handlers")
@@ -246,71 +290,73 @@ func _ready() -> void:
 	_update_closest_body()
 
 
-# Called every physics frame
-func _physics_process(delta) -> void:
+func _process(_delta : float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_update_hand_tracking_position()
+
+
+# Called every physics frame
+func _physics_process(_delta : float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_update_hand_tracking_position()
+
 	# As we move our hands we need to check if the closest body
 	# has changed.
 	_update_closest_body()
 
-	# Check if our pickup action is true
-	var pickup_pressed = false
-	var controller : XRController3D = _get_parent_controller()
-	if controller:
-		# While OpenXR can return this as a boolean, there is a lot of
-		# difference in handling thresholds between platforms.
-		# So we implement our own logic here.
-		var pickup_value : float = controller.get_float(pickup_action)
-		var threshold : float = 0.4 if was_pickup_pressed else 0.6
-		pickup_pressed = pickup_value > threshold
+	var straightness = _finger_straightness()
 
-	# Do we need to let go? Either the headset says the grip is released, or
-	# (with hand tracking) we saw the fingers open, which is usually faster.
+	# Determine whether the user is currently gripping.
+	# With hand tracking, rely directly on finger curl (with small hysteresis)
+	# so gripping a handle works without fully clenching and releasing isn't
+	# delayed by OpenXR's lagging pickup float.
+	# Without hand tracking (controllers), use the OpenXR pickup action.
+	var pickup_pressed : bool = false
+	if straightness != null:
+		if straightness.is_empty():
+			# Temporary joint occlusion: keep previous state.
+			pickup_pressed = was_pickup_pressed
+		else:
+			var curl_limit : float = (grab_curl_threshold + 0.05) if picked_up_body else grab_curl_threshold
+			pickup_pressed = _all_fingers_curled(straightness, curl_limit)
+	else:
+		var controller : XRController3D = _get_parent_controller()
+		if controller:
+			# While OpenXR can return this as a boolean, there is a lot of
+			# difference in handling thresholds between platforms.
+			# So we implement our own logic here.
+			var pickup_value : float = controller.get_float(pickup_action)
+			var threshold : float = 0.25 if was_pickup_pressed else 0.35
+			pickup_pressed = pickup_value > threshold
+
+	# Do we need to let go? Either the grip was released, or
+	# (with hand tracking) we saw the fingers open relative to the tightest grip.
 	if picked_up_body:
-		var hand_opened : bool = _hand_opened_while_holding()
+		var hand_opened : bool = _hand_opened_while_holding(straightness)
 		if not pickup_pressed or hand_opened:
 			if hand_opened and pickup_pressed:
-				print("Released by opening the hand (before the headset's pickup action)")
+				print("Released by opening the hand")
 			var dropped := picked_up_body
 			picked_up_body.let_go()
 			picked_up_body = null
+			# Reset held straightness tracking so re-grabbing the same object
+			# with the same hand starts fresh.
+			_held_min_for = null
+			_held_min_straightness = 1.0
 			if _is_sword(dropped):
 				sword_dropped.emit(dropped)
 
 	# Do we need to pick something up?
-	if not picked_up_body and pickup_pressed:
-		if not was_pickup_pressed:
-			# Just pressed: grab what is in range, or wait for a full fist
-			# to spawn the sword.
-			if closest_body:
-				picked_up_body = closest_body
-				picked_up_body.pick_up(self)
-				if _is_sword(picked_up_body):
-					sword_taken.emit(picked_up_body)
-			else:
-				# Not while a fireball is on this hand: closing the fist then
-				# crushes the fireball instead of spawning the sword.
-				waiting_for_fist = not _hand_has_orb()
-
-		# The headset may report "pickup" as soon as one finger curls, so we
-		# only spawn once all four fingers are actually curled. This is checked
-		# every frame while pickup is held, so closing the fist slowly works.
-		# A fireball appeared on this hand meanwhile (snap): don't spawn.
-		if waiting_for_fist and _hand_has_orb():
-			waiting_for_fist = false
-
-		if waiting_for_fist and _is_full_fist():
-			waiting_for_fist = false
-			var body : PickupAbleBody3D = _spawn_magic_body()
-			if body:
-				picked_up_body = body
-				picked_up_body.pick_up(self)
-				if _is_sword(picked_up_body):
-					sword_taken.emit(picked_up_body)
-
-	if not pickup_pressed:
-		waiting_for_fist = false
+	if not picked_up_body and pickup_pressed and not was_pickup_pressed:
+		if closest_body:
+			picked_up_body = closest_body
+			_held_min_for = picked_up_body
+			_held_min_straightness = 1.0
+			picked_up_body.pick_up(self)
+			if _is_sword(picked_up_body):
+				sword_taken.emit(picked_up_body)
 
 	# Remember our state for the next frame
 	was_pickup_pressed = pickup_pressed
