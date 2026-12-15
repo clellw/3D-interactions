@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://dji5rxbje2en" path="res://hand_mesh.gd" id="7_yj2fr"]
 [ext_resource type="Script" uid="uid://dym3ekgbygprn" path="res://xr_hand_fallback_modifier_3d.gd" id="8_gdsnk"]
 [ext_resource type="Script" uid="uid://qxqkpy1ruwrd" path="res://gestures/finger_snap_detector.gd" id="9_snap"]
+[ext_resource type="PackedScene" uid="uid://bqh1uqn0q7vwg" path="res://pillar_demo.tscn" id="10_2cqfq"]
 [ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="10_4c57u"]
 [ext_resource type="Script" uid="uid://4phlv5tt20kt" path="res://gestures/death_ball.gd" id="10_death"]
 [ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="10_vivmo"]
@@ -253,6 +254,12 @@ electricity = NodePath("../Electricity")
 
 [node name="thunder_spell" parent="XROrigin3D" unique_id=1033298269 instance=ExtResource("14_w48qg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -0.5)
+
+[node name="PillarDemo" parent="XROrigin3D" unique_id=1718646266 node_paths=PackedStringArray("headset", "hand_left", "hand_right") instance=ExtResource("10_2cqfq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.1214356)
+headset = NodePath("../XRCamera3D")
+hand_left = NodePath("../LeftHandController")
+hand_right = NodePath("../RightHandController")
 
 [node name="Electricity" parent="XROrigin3D" unique_id=1860695987 node_paths=PackedStringArray("left_palm", "right_palm") instance=ExtResource("10_vivmo")]
 left_palm = NodePath("../LeftHandMesh")
