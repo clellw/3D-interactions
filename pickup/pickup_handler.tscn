@@ -9,6 +9,7 @@ radius = 0.3
 
 [node name="PickupHandler" type="Area3D" unique_id=52980310]
 script = ExtResource("1_5qec3")
+grab_curl_threshold = 0.78
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1133300440]
 shape = SubResource("SphereShape3D_i5on0")

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ctqmny8e5bdjh"]
 
 [ext_resource type="PackedScene" uid="uid://012swey7qfyu" path="res://assets/gltf/sword_final.glb" id="1_1ajn3"]
-[ext_resource type="Script" path="res://objects/sword.gd" id="1_s28hv"]
+[ext_resource type="Script" uid="uid://cxf8yxtjc8mto" path="res://objects/sword.gd" id="1_s28hv"]
 [ext_resource type="Script" uid="uid://bmg4k4p2e3g3v" path="res://gestures/sword_fire.gd" id="2_fire"]
 [ext_resource type="Script" uid="uid://6trynbvf6w2h" path="res://game/Hitbox.gd" id="4_eda0f"]
 
@@ -20,7 +20,7 @@ radius = 0.11
 height = 0.7
 
 [node name="sword_final" type="RigidBody3D" unique_id=46524695]
-mass = 1.2
+mass = 0.5
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.33, 0)
 continuous_cd = true

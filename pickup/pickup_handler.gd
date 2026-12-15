@@ -32,9 +32,9 @@ signal sword_dropped(body: PickupAbleBody3D)
 # A finger counts as curled when its straightness is below this value.
 # Straightness = (distance from finger base to tip) / (finger length measured
 # bone by bone): ~1.0 for a straight finger, ~0.4 for a fully curled one.
-# Set high enough (~0.75) so gripping a handle in the palm counts without
-# needing a fully clenched fist.
-@export_range(0.3, 1.0) var grab_curl_threshold : float = 0.75
+# Set to ~0.65 so gripping a handle in the palm counts without needing a
+# fully clenched fist, while staying distinct from tip-curl (~0.70-0.85).
+@export_range(0.3, 1.0) var grab_curl_threshold : float = 0.65
 
 # Release by opening the hand (hand tracking): while holding, we remember how
 # closed the hand got (lowest average finger straightness). As soon as the
