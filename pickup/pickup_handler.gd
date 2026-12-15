@@ -39,6 +39,17 @@ signal sword_dropped(body: PickupAbleBody3D)
 # Relative, so holding a box with a loosely closed hand doesn't drop it.
 @export_range(0.05, 0.6) var release_open_delta : float = 0.2
 
+# Hand tracking often loses the hand during fast moves (e.g. a sword swing:
+# the cameras can't see the fingers anymore). The headset then reports the
+# grip as released, which used to drop (throw) the held object. While the
+# hand is lost we keep holding it, frozen where the hand was last seen, for
+# at most this long (seconds). Only if the hand was tracked during the hold
+# (with controllers nothing changes).
+@export var tracking_lost_grace : float = 2.0
+# A release must last this long to count (seconds). Filters the glitchy
+# frames just before the hand is lost, where the grip already reads released.
+@export var release_confirm_time : float = 0.06
+
 var closest_body : PickupAbleBody3D
 var picked_up_body: PickupAbleBody3D
 var was_pickup_pressed : bool = false
@@ -47,6 +58,13 @@ var waiting_for_fist : bool = false
 # Most closed the hand has been while holding the current object.
 var _held_min_straightness : float = 1.0
 var _held_min_for : PickupAbleBody3D = null
+# Tracking loss while holding (see tracking_lost_grace).
+var _hold_state_for : PickupAbleBody3D = null
+var _held_with_hand_tracking : bool = false
+var _tracking_lost_for : float = 0.0
+var _release_for : float = 0.0
+var _keeping_hand_visible : bool = false
+var _saved_show_when_tracked : bool = true
 
 const FINGER_CHAINS := [
 	[ XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
@@ -237,6 +255,31 @@ func _hand_has_orb() -> bool:
 	return false
 
 
+# True while hand tracking sees this hand and all its fingers.
+func _is_hand_tracked() -> bool:
+	var controller : XRController3D = _get_parent_controller()
+	if controller and not controller.get_has_tracking_data():
+		return false
+	var straightness = _finger_straightness()
+	return straightness != null and not straightness.is_empty()
+
+
+# The controller node hides itself when its hand isn't tracked
+# (show_when_tracked), and the held object with it. While we keep holding a
+# lost hand's object, keep it visible where the hand was last seen.
+func _keep_hand_visible(keep : bool) -> void:
+	var controller : XRController3D = _get_parent_controller()
+	if not controller or keep == _keeping_hand_visible:
+		return
+	_keeping_hand_visible = keep
+	if keep:
+		_saved_show_when_tracked = controller.show_when_tracked
+		controller.show_when_tracked = false
+		controller.visible = true
+	else:
+		controller.show_when_tracked = _saved_show_when_tracked
+
+
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	if not Engine.is_editor_hint():
@@ -268,13 +311,40 @@ func _physics_process(delta) -> void:
 	# Do we need to let go? Either the headset says the grip is released, or
 	# (with hand tracking) we saw the fingers open, which is usually faster.
 	if picked_up_body:
+		if _hold_state_for != picked_up_body:
+			_hold_state_for = picked_up_body
+			_held_with_hand_tracking = false
+			_tracking_lost_for = 0.0
+			_release_for = 0.0
+
+		# Hand lost by the tracking: keep holding, don't trust the grip value.
+		if _is_hand_tracked():
+			_held_with_hand_tracking = true
+			_tracking_lost_for = 0.0
+			_keep_hand_visible(false)
+		elif _held_with_hand_tracking:
+			_tracking_lost_for += delta
+			if _tracking_lost_for < tracking_lost_grace:
+				_keep_hand_visible(true)
+				_release_for = 0.0
+				was_pickup_pressed = true
+				return
+			_keep_hand_visible(false) # lost for too long: let go below
+
 		var hand_opened : bool = _hand_opened_while_holding()
 		if not pickup_pressed or hand_opened:
+			_release_for += delta
+		else:
+			_release_for = 0.0
+		if _release_for >= release_confirm_time or _tracking_lost_for >= tracking_lost_grace:
 			if hand_opened and pickup_pressed:
 				print("Released by opening the hand (before the headset's pickup action)")
 			var dropped := picked_up_body
 			picked_up_body.let_go()
 			picked_up_body = null
+			_hold_state_for = null
+			_release_for = 0.0
+			_tracking_lost_for = 0.0
 			if _is_sword(dropped):
 				sword_dropped.emit(dropped)
 
