@@ -63,6 +63,10 @@ func _start_microphone() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if mic_player and not mic_player.playing:
+		if OS.get_name() != "Android" or OS.get_granted_permissions().has("android.permission.RECORD_AUDIO"):
+			_start_microphone()
+
 	var peak_db := -80.0
 	if mic_bus_idx >= 0:
 		peak_db = AudioServer.get_bus_peak_volume_left_db(mic_bus_idx, 0)
