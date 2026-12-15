@@ -1,5 +1,4 @@
 .godot/
-*.import
 
 # Ignore our Android build folder, should be installed by user if needed
 android/
