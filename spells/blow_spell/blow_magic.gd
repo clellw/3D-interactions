@@ -67,7 +67,9 @@ func _physics_process(delta: float) -> void:
 	if mic_bus_idx >= 0:
 		peak_db = AudioServer.get_bus_peak_volume_left_db(mic_bus_idx, 0)
 
-	var detected := is_ok_gesture(hand)
+	# The ice spell stays locked until the fire challenges are done.
+	var unlocked := PowerProgression.is_unlocked_in(get_tree(), Globals.ELEMENTS.ICE)
+	var detected := unlocked and is_ok_gesture(hand)
 
 
 	if detected:

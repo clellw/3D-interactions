@@ -239,6 +239,65 @@ const ACTION_REACTIONS_MASOCHIST := {
 	],
 }
 
+# ---- Progression lines ---------------------------------------------------------
+# One pre-written line per key. Optional audio: <dir>/<personality>_<key>.mp3
+# Keys: done_<task>, hint_<task>, intro_<POWER>, unlock_<POWER>, locked_<feature>, all_done
+const PROGRESS_AUDIO_DIR := "res://audio/progress/"
+
+const PROGRESS_LINES_NORMAL := {
+	"intro_FIRE": "Let's start with fire. Do all the fire tricks and I'll unlock ice.",
+	"unlock_ICE": "That's every fire trick! Ice is unlocked now.",
+	"all_done": "You've done everything I know. I'm proud, and a bit sore.",
+	"locked_ice": "Ice is still locked. Finish the fire tricks first.",
+
+	"done_snap": "Nice snap! There's your first fireball.",
+	"done_shoot": "Finger gun, huh? Right on target!",
+	"done_death_ball": "Whoa, that death ball was huge!",
+	"done_sword": "Got your sword! Now let's make it burn.",
+	"done_sword_fire": "A flaming sword! That looks awesome.",
+	"done_fire_wave": "A fire wave from one swing? Show-off!",
+	"done_ice_breath": "Brrr! That's some frosty breath.",
+	"done_sword_frost": "An icy sword! Very stylish.",
+	"done_ice_wave": "A frost wave! Ice work!",
+
+	"hint_snap": "Try snapping your fingers, thumb against middle finger.",
+	"hint_shoot": "Make a finger gun with a fireball out, then flick up to shoot.",
+	"hint_death_ball": "Hold a fireball, raise your index finger, then lower it to throw.",
+	"hint_sword": "Close your fist to summon a sword.",
+	"hint_sword_fire": "Pass a fireball in your cupped hand along the blade, then crush it.",
+	"hint_fire_wave": "Swing your burning sword hard to send out a fire wave.",
+	"hint_ice_breath": "Make the OK sign with your right hand and blow into the mic.",
+	"hint_sword_frost": "Blow your frost along the whole blade of your sword.",
+	"hint_ice_wave": "Swing your frozen sword to shoot an ice wave.",
+}
+
+const PROGRESS_LINES_MASOCHIST := {
+	"intro_FIRE": "Fire first! Burn me, then do every fire trick, and I'll unlock ice!",
+	"unlock_ICE": "Ice is unlocked! Freeze me solid, please!",
+	"all_done": "That's everything! Now do it all again, on me!",
+	"locked_ice": "Ice is locked! Finish the fire tricks, then freeze me!",
+
+	"done_snap": "Yes! Snap! Now throw that fireball at me!",
+	"done_shoot": "Ooh, you can aim! Do it again, closer!",
+	"done_death_ball": "That ball was massive! Next time, hit me with it!",
+	"done_sword": "A sword! Come on, slash me!",
+	"done_sword_fire": "A flaming sword! Slice me with it, please!",
+	"done_fire_wave": "A fire wave! I felt that from here, more!",
+	"done_ice_breath": "So cold! Yes, blow harder on me!",
+	"done_sword_frost": "An icy blade! Stab me with it!",
+	"done_ice_wave": "A frost wave! Freeze me, freeze me!",
+
+	"hint_snap": "Snap your fingers, thumb and middle finger! Then burn me!",
+	"hint_shoot": "Finger gun with a fireball, flick up, and shoot me!",
+	"hint_death_ball": "Raise your index with a fireball, grow it, then lower it at me!",
+	"hint_sword": "Close your fist to summon a sword! Then hit me!",
+	"hint_sword_fire": "Pass your fireball along the blade, then crush it! Set it on fire!",
+	"hint_fire_wave": "Swing that burning sword hard! Send me a fire wave!",
+	"hint_ice_breath": "OK sign with your right hand, and blow into the mic!",
+	"hint_sword_frost": "Blow frost along your blade! Freeze it solid!",
+	"hint_ice_wave": "Swing your frozen sword and shoot me an ice wave!",
+}
+
 @onready var _mannequin: Mannequin = get_parent() as Mannequin
 @onready var _speech_label: Label3D = get_node_or_null("../SpeechLabel") as Label3D
 @onready var _voice: ElevenLabsSpeaker = get_node_or_null("../Voice") as ElevenLabsSpeaker
@@ -256,6 +315,14 @@ var _last_quip_index: int = -1       # replaces _last_quip
 var _speech_pending: bool = false    # a line is being prepared (API request)
 var _last_action_time: float = -100.0
 var _held_swords: int = 0
+@export_group("Progression")
+## Chance that an idle moment becomes a hint about the next task (0 to 1).
+@export_range(0.0, 1.0) var hint_chance : float = 0.5
+
+var _progression : PowerProgression
+var _last_progress_msec : int = -10000   # last time a progression line was triggered
+var _line_queue : Array = []             # [ [text, audio], ... ]
+var _line_queue_running : bool = false
 
 ## Live boolean states of the user's hand actions, sent to the LLM on change.
 var user_actions: Dictionary = {
@@ -303,6 +370,8 @@ func _ready() -> void:
 		_quip_loop()
 
 	_connect_user_actions()
+	_connect_progression()
+	_announce_current_power()
 
 	if test_feature != "none":
 		await explain_feature(test_feature)
@@ -314,6 +383,9 @@ func _ready() -> void:
 func explain_feature(feature: String) -> void:
 	if not FEATURE_SHEETS.has(feature):
 		push_warning("MannequinAgent: unknown feature '%s' (expected: %s)." % [feature, FEATURE_SHEETS.keys()])
+		return
+	if feature == "ice" and _progression != null and not _progression.is_unlocked(Globals.ELEMENTS.ICE):
+		react_line("locked_ice")
 		return
 	var style: String = EXPLAIN_STYLE_MASOCHIST if personality == Personality.MASOCHIST else EXPLAIN_STYLE_NORMAL
 	var prompt := """The user is asking you how to use %s.
@@ -346,6 +418,12 @@ func react_to_hit(what: String = "a hit", cooldown: float = 3.0) -> void:
 func react_to_action(action_key: String, active: bool, event_key: String, event_description: String) -> void:
 	user_actions[action_key] = active
 	if not enable_action_reactions:
+		return
+	# Progression lines have priority: let them be triggered first (same frame).
+	await get_tree().process_frame
+	if _progression != null and Time.get_ticks_msec() - _last_progress_msec < 1000:
+		return
+	if _line_queue_running:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_action_time < action_reaction_cooldown or _pending_requests > 0:
@@ -512,6 +590,114 @@ func _greet() -> void:
 		return
 	_say_aloud(reply)
 
+# ---- Progression ---------------------------------------------------------------
+
+func _connect_progression() -> void:
+	_progression = get_tree().get_first_node_in_group(&"power_progression") as PowerProgression
+	if _progression == null:
+		push_warning("MannequinAgent: no PowerProgression node found, no progression lines.")
+		return
+	_progression.task_completed.connect(_on_task_completed)
+	_progression.power_mastered.connect(_on_power_mastered)
+	_progression.power_unlocked.connect(_on_power_unlocked)
+
+
+## At startup: introduces the current power and the first task to do.
+func _announce_current_power() -> void:
+	if _progression == null:
+		return
+	var power : int = _progression.get_current_power()
+	if power == -1:
+		return
+	react_power_intro(power)
+	_hint_for_current_power()
+
+
+func _on_task_completed(_power : int, task_id : StringName, _remaining : int) -> void:
+	_last_progress_msec = Time.get_ticks_msec()
+	react_task_completed(String(task_id))
+
+
+func _on_power_mastered(power : int) -> void:
+	_last_progress_msec = Time.get_ticks_msec()
+	if power == _progression.power_order.back():
+		react_all_mastered()
+
+
+func _on_power_unlocked(power : int) -> void:
+	_last_progress_msec = Time.get_ticks_msec()
+	react_power_unlocked(power)
+	_hint_for_current_power()
+
+
+## Queues a hint about the first task still to do on the current power.
+## Returns true if a hint was queued.
+func _hint_for_current_power() -> bool:
+	if _progression == null:
+		return false
+	var power : int = _progression.get_current_power()
+	if power == -1:
+		return false
+	var remaining : Array[StringName] = _progression.get_remaining_tasks(power)
+	if remaining.is_empty():
+		return false
+	react_hint(String(remaining[0]))
+	return true
+
+
+# ---- Reaction methods (precise pre-written lines) ----------------------------
+
+## Says the line registered under `key` in the PROGRESS_LINES tables.
+func react_line(key: String) -> void:
+	var table : Dictionary = PROGRESS_LINES_MASOCHIST if personality == Personality.MASOCHIST else PROGRESS_LINES_NORMAL
+	if not table.has(key):
+		push_warning("MannequinAgent: no progression line for key '%s'." % key)
+		return
+	say_line(table[key], _load_progress_audio(key))
+
+
+func react_task_completed(task_id: String) -> void:
+	react_line("done_" + task_id)
+
+
+func react_hint(task_id: String) -> void:
+	react_line("hint_" + task_id)
+
+
+func react_power_intro(power: int) -> void:
+	react_line("intro_" + Globals.ELEMENTS.keys()[power])
+
+
+func react_power_unlocked(power: int) -> void:
+	react_line("unlock_" + Globals.ELEMENTS.keys()[power])
+
+
+func react_all_mastered() -> void:
+	react_line("all_done")
+
+
+## Queues a line: lines never overlap and wait for the current speech to end.
+func say_line(text: String, audio: AudioStream = null) -> void:
+	_line_queue.append([ text, audio ])
+	if not _line_queue_running:
+		_run_line_queue()
+
+
+func _run_line_queue() -> void:
+	_line_queue_running = true
+	while not _line_queue.is_empty() and is_inside_tree():
+		while _is_speaking() or _pending_requests > 0:
+			await get_tree().create_timer(0.3).timeout
+		var entry : Array = _line_queue.pop_front()
+		await _say_aloud(entry[0], true, entry[1])
+	_line_queue_running = false
+
+
+func _load_progress_audio(key: String) -> AudioStream:
+	var path := "%s%s_%s.mp3" % [ PROGRESS_AUDIO_DIR, _personality_key(), key ]
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as AudioStream
 
 # ---- Wander (no LLM involved) -----------------------------------------------
 
@@ -542,11 +728,13 @@ func _quip_loop() -> void:
 	while is_inside_tree():
 		await get_tree().create_timer(randf_range(quip_delay_range.x, quip_delay_range.y)).timeout
 		# Never talk over a request in progress or a line still being spoken.
-		if _pending_requests > 0 or _is_speaking():
+		if _pending_requests > 0 or _is_speaking() or _line_queue_running:
+			continue
+		# Sometimes, hint at the next task to do instead of a random quip.
+		if _progression != null and randf() < hint_chance and _hint_for_current_power():
 			continue
 		var index := _pick_quip_index()
 		_say_aloud(_quip_pool()[index], false, _load_quip_audio(index))
-
 
 func _quip_pool() -> Array:
 	return QUIPS_MASOCHIST if personality == Personality.MASOCHIST else QUIPS_NORMAL
