@@ -57,7 +57,10 @@ func _on_permission_result(permission: String, granted: bool) -> void:
 
 
 func _start_microphone() -> void:
-	if mic_player.stream is AudioStreamMicrophone and not mic_player.playing:
+	# A paused player reports playing == false. Calling play() again would
+	# create a second microphone playback, and freeing the first one stops
+	# the system microphone capture (the new one then only gets silence).
+	if mic_player.stream is AudioStreamMicrophone and not mic_player.playing and not mic_player.stream_paused:
 		mic_player.play()
 
 
