@@ -2,6 +2,9 @@ extends Area3D
 class_name Hurtbox
 
 signal hit(damage:float, direction:Vector3, power:float, position_hit:Vector3)
+## Same moment as `hit`, but gives the whole Hitbox, so receivers can also
+## read its element (hitbox.damage_type), e.g. a torch that only reacts to fire.
+signal hit_by(hitbox:Hitbox, position_hit:Vector3)
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -17,5 +20,6 @@ func _on_area_shape_entered(area_rid: RID, area: Area3D, area_shape_index: int, 
 		var my_shape := shape_owner_get_owner(my_shape_owner) as Node3D
 		if my_shape:
 			hit.emit(area.damage, area.direction, area.power, my_shape.global_position)
+			hit_by.emit(area, my_shape.global_position)
 		if area.free_on_contact:
 			area.queue_free()
