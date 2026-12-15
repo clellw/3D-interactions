@@ -1,6 +1,8 @@
 class_name DrawerObject
 extends PickupAbleBody3D
 
+@onready var spot_light_3d: SpotLight3D = $SpotLight3D
+
 ## Local axis along which the drawer slides.
 @export var slide_axis_local : Vector3 = Vector3.RIGHT
 ## Proportional gain converting handle-to-hand error (m) into drawer velocity (m/s).
@@ -10,6 +12,7 @@ extends PickupAbleBody3D
 
 var _grab_offset_along_axis : float = 0.0
 
+const SWORD = preload("uid://ctqmny8e5bdjh")
 
 func _physics_process(_delta : float) -> void:
 	if not picked_up_by:
@@ -60,3 +63,7 @@ func let_go() -> void:
 
 	picked_up_by = null
 	_update_highlight()
+
+
+func turn_lights_on(on:bool) -> void:
+	spot_light_3d.visible = on
