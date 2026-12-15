@@ -46,6 +46,7 @@ script = ExtResource("1_a0smq")
 
 [node name="Agent" type="Node" parent="." unique_id=772066788]
 script = ExtResource("4_t7aa0")
+personality = 1
 use_elevenlabs_api = false
 
 [node name="SpeechLabel" type="Label3D" parent="." unique_id=2084249326]

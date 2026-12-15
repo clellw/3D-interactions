@@ -17,10 +17,14 @@
 [ext_resource type="PackedScene" uid="uid://dr0nr4kslsfdx" path="res://spells/blow_spell/blow_magic.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://da0w5myct8kwa" path="res://addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb" id="12_knight"]
 [ext_resource type="Script" uid="uid://6p1rrkj3tsj7" path="res://objects/sword_sheath.gd" id="13_sheath"]
-[ext_resource type="Script" path="res://voice_recognition_loader.gd" id="13_voiceloader"]
+[ext_resource type="Script" uid="uid://djmj8fx5p3rrl" path="res://voice_recognition_loader.gd" id="13_voiceloader"]
 [ext_resource type="PackedScene" uid="uid://vt7wfq7eobno" path="res://thunder_spell.tscn" id="14_w48qg"]
 [ext_resource type="PackedScene" path="res://objects/torch.tscn" id="15_torch"]
+[ext_resource type="Script" uid="uid://dekks8k3b6t5a" path="res://menu/finger_poke.gd" id="16_1u8w0"]
 [ext_resource type="Script" uid="uid://hey6c07yk48q" path="res://objects/torch_room.gd" id="16_torchroom"]
+[ext_resource type="Script" uid="uid://baf56bp0awym0" path="res://game/power_progression.gd" id="21_getpj"]
+[ext_resource type="PackedScene" path="res://menu/menu_panel.tscn" id="23_0odxb"]
+[ext_resource type="Script" uid="uid://drgemh5xoh3o3" path="res://menu/menu_manager.gd" id="24_lswn8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -247,7 +251,7 @@ influence = 1.0
 script = ExtResource("8_gdsnk")
 grip_action = "pickup"
 
-[node name="VoiceRecognitionLoader" type="Node" parent="XROrigin3D" node_paths=PackedStringArray("add_to", "electricity")]
+[node name="VoiceRecognitionLoader" type="Node" parent="XROrigin3D" unique_id=89792338 node_paths=PackedStringArray("add_to", "electricity")]
 script = ExtResource("13_voiceloader")
 add_to = NodePath("..")
 electricity = NodePath("../Electricity")
@@ -288,6 +292,17 @@ bone_update = 0
 
 [node name="SwordSheath" type="Node3D" parent="XROrigin3D" unique_id=842041469]
 script = ExtResource("13_sheath")
+
+[node name="LeftFingerPoke" type="Node3D" parent="XROrigin3D" unique_id=209934186 node_paths=PackedStringArray("panel", "fallback_controller")]
+script = ExtResource("16_1u8w0")
+panel = NodePath("../../MenuPanel")
+fallback_controller = NodePath("../LeftHandController")
+
+[node name="RightFingerPoke" type="Node3D" parent="XROrigin3D" unique_id=1894329077 node_paths=PackedStringArray("panel", "fallback_controller")]
+script = ExtResource("16_1u8w0")
+hand = 1
+panel = NodePath("../../MenuPanel")
+fallback_controller = NodePath("../RightHandController")
 
 [node name="LeftHandInfo" parent="." unique_id=1760315995 node_paths=PackedStringArray("fallback_mesh") instance=ExtResource("5_wlhtu")]
 transform = Transform3D(0.939693, -0.085635, 0.331126, 0, 0.968147, 0.25038, -0.34202, -0.23528, 0.909761, -0.713026, 0.8718, -0.809953)
@@ -416,7 +431,6 @@ xr_camera = NodePath("../XROrigin3D/XRCamera3D")
 script = ExtResource("16_torchroom")
 world_environment = NodePath("../WorldEnvironment")
 
-[connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
 [node name="UserCircle" type="CSGCylinder3D" parent="." unique_id=755673725]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
 visible = false
@@ -425,6 +439,21 @@ use_collision = true
 radius = 1.0
 height = 10.0
 sides = 10
+
+[node name="PowerProgression" type="Node" parent="." unique_id=204817130]
+script = ExtResource("21_getpj")
+
+[node name="MenuPanel" parent="." unique_id=407383347 instance=ExtResource("23_0odxb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.7)
+
+[node name="MenuManager" type="Node" parent="." unique_id=241944069 node_paths=PackedStringArray("panel", "pokes", "suspended_nodes", "voice_loader")]
+script = ExtResource("24_lswn8")
+panel = NodePath("../MenuPanel")
+pokes = [NodePath("../XROrigin3D/LeftFingerPoke"), NodePath("../XROrigin3D/RightFingerPoke")]
+suspended_nodes = [NodePath("../XROrigin3D/LeftHandController/PickupHandler"), NodePath("../XROrigin3D/RightHandController/PickupHandler"), NodePath("../XROrigin3D/RightSnapDetector"), NodePath("../XROrigin3D/LeftSnapDetector"), NodePath("../XROrigin3D/DeathBall"), NodePath("../XROrigin3D/Electricity"), NodePath("../XROrigin3D/thunder_spell"), NodePath("../BlowMagic")]
+voice_loader = NodePath("../XROrigin3D/VoiceRecognitionLoader")
+
+[connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]
