@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 buses/default_bus_layout="uid://bkrmc1oprtoui"
 driver/enable_input=true
 driver/mix_rate=16000
+general/text_to_speech=true
 
 [autoload]
 

@@ -178,11 +178,11 @@ const FEATURE_MAX_SENTENCES := {
 	"ice": 5,
 }
 
-# Pre-generated audio of the idle lines: <dir>/<personality>_<NN>.mp3,
+# Pre-generated audio of the idle lines: <dir>/<NN>.mp3,
 # NN being the 1-based position of the line in QUIPS_NORMAL / QUIPS_MASOCHIST.
 const QUIP_AUDIO_DIR := "res://audio/quips/"
 
-# Pre-written action reactions: <dir>/<personality>_<event>_<NN>.mp3
+# Pre-written action reactions: <dir>/<event>_<NN>.mp3
 # When the matching .mp3 exists, it plays immediately without calling the LLM or TTS API.
 const ACTION_AUDIO_DIR := "res://audio/actions/"
 
@@ -249,7 +249,7 @@ const ACTION_REACTIONS_MASOCHIST := {
 }
 
 # ---- Progression lines ---------------------------------------------------------
-# One pre-written line per key. Optional audio: <dir>/<personality>_<key>.mp3
+# One pre-written line per key. Optional audio: <dir>/<key>.mp3
 # Keys: done_<task>, hint_<task>, intro_<POWER>, unlock_<POWER>, locked_<feature>, all_done
 const PROGRESS_AUDIO_DIR := "res://audio/progress/"
 
@@ -464,7 +464,7 @@ func _action_reaction_pool(event_key: String) -> Array:
 
 
 func _load_action_audio(event_key: String, index: int) -> AudioStream:
-	var path := "%s%s_%s_%02d.mp3" % [ACTION_AUDIO_DIR, _personality_key(), event_key, index + 1]
+	var path := "%s%s_%02d.mp3" % [ACTION_AUDIO_DIR, event_key, index + 1]
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as AudioStream
@@ -705,7 +705,7 @@ func _run_line_queue() -> void:
 
 
 func _load_progress_audio(key: String) -> AudioStream:
-	var path := "%s%s_%s.mp3" % [ PROGRESS_AUDIO_DIR, _personality_key(), key ]
+	var path := "%s%s.mp3" % [ PROGRESS_AUDIO_DIR, key ]
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as AudioStream
@@ -763,7 +763,7 @@ func _pick_quip_index() -> int:
 
 ## Pre-generated audio of an idle line, or null if the file doesn't exist yet.
 func _load_quip_audio(index: int) -> AudioStream:
-	var path := "%s%s_%02d.mp3" % [QUIP_AUDIO_DIR, _personality_key(), index + 1]
+	var path := "%s%02d.mp3" % [QUIP_AUDIO_DIR, index + 1]
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as AudioStream
