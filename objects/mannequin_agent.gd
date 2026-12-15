@@ -17,13 +17,22 @@ enum Personality { NORMAL, MASOCHIST }
 ## Path to the GGUF model (res://, user:// or hf://).
 @export var model_path: String = "res://models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
 ## Which personality Maurice has (chosen at startup).
-@export var personality: Personality = Personality.NORMAL
+@export var personality: Personality = Personality.MASOCHIST
 ## Context window size in tokens (smaller means less memory).
 @export var context_size: int = 2048
 ## Number of requests to the model before the conversation history is cleared.
 @export var requests_before_reset: int = 6
 ## Enables verbose NobodyWho logs in the console.
 @export var debug_logs: bool = false
+## Run the model on the graphics card. Off by default: on the PC with the
+## RTX 5060 the model's GPU (Vulkan) backend never finished the first answer
+## and then hung the GPU, so the game froze and crashed as soon as it had to
+## render something new (e.g. throwing the sword). On the CPU it's a bit
+## slower but safe, and the GPU stays free for the VR rendering.
+@export var use_gpu: bool = false
+## CPU threads used by the model when it runs on the CPU. Leave some free for
+## the game itself (physics, hand tracking) so it doesn't stutter.
+@export_range(1, 32) var cpu_threads: int = 4
 
 @export_group("Wander")
 @export var enable_wander: bool = true
@@ -355,6 +364,8 @@ func _ready() -> void:
 	_chat = await NobodyWhoChat.create(model_path, {
 		"system_prompt": persona,
 		"n_ctx": context_size,
+		"use_gpu": use_gpu,
+		"n_threads": cpu_threads,
 		"template_variables": {"enable_thinking": false},
 	})
 	if _chat == null:
