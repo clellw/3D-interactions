@@ -396,8 +396,10 @@ spot_range = 10.0
 spot_attenuation = -1.5
 spot_angle = 8.609921
 
-[node name="Mannequin" parent="." unique_id=48309245 instance=ExtResource("10_4c57u")]
-transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, -1.4717779, 0, -3.5166483)
+[node name="Mannequin" parent="." unique_id=48309245 node_paths=PackedStringArray("user_circle", "xr_camera") instance=ExtResource("10_4c57u")]
+transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, 0.03892696, 0, -3.0746999)
+user_circle = NodePath("../UserCircle")
+xr_camera = NodePath("../XROrigin3D/XRCamera3D")
 
 [node name="BlowMagic" parent="." unique_id=1901747355 node_paths=PackedStringArray("xr_camera") instance=ExtResource("12_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2961502, 0)
@@ -408,6 +410,14 @@ script = ExtResource("16_torchroom")
 world_environment = NodePath("../WorldEnvironment")
 
 [connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
+[node name="UserCircle" type="CSGCylinder3D" parent="." unique_id=755673725]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+visible = false
+transparency = 1.0
+use_collision = true
+radius = 1.0
+height = 10.0
+sides = 10
 
 [editable path="XROrigin3D/LeftHandMesh/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightHandMesh/RightHandHumanoid2"]
