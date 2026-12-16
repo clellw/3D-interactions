@@ -17,6 +17,7 @@ extends Node3D
 @onready var frost_breath: Node3D = $FrostBreath
 var spectrum: AudioEffectSpectrumAnalyzerInstance
 @onready var blow_magic_circle: Node3D = $BlowMagicCircle
+@onready var _circle_base_scale: Vector3 = blow_magic_circle.scale
 
 signal spell_activated(activated:bool)
 
@@ -86,12 +87,15 @@ func _physics_process(delta: float) -> void:
 
 
 	if detected:
-		var blow_origin := get_ok_circle_midpoint(hand)
+		var circle_transform := get_ok_circle_transform(hand)
 		blow_magic_circle.visible = true
-		blow_magic_circle.global_position = blow_origin + Vector3(-0.02,0.025,0.025)
-		blow_magic_circle.global_rotation = xr_camera.global_rotation
-		frost_breath.global_position = blow_origin
-		frost_breath.global_rotation = xr_camera.global_rotation
+		blow_magic_circle.global_transform = Transform3D(
+			circle_transform.basis * Basis.from_scale(_circle_base_scale),
+			circle_transform.origin
+		)
+		frost_breath.global_position = circle_transform.origin
+		if xr_camera:
+			frost_breath.global_rotation = xr_camera.global_rotation
 			
 		if peak_db >= blow_threshold_db:
 			spell_activated.emit(true)
@@ -100,61 +104,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		blow_magic_circle.visible = false
 		spell_activated.emit(false)
-
-
-func get_ok_circle_midpoint(hand_index: int) -> Vector3:
-	var tracker_path := &"/user/hand_tracker/left" \
-		if hand_index == 0 else &"/user/hand_tracker/right"
-	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
-
-	if not tracker:
-		return Vector3.ZERO
-
-	var thumb_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_THUMB_TIP
-	).origin
-	var index_metacarpal := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL
-	).origin
-
-	return thumb_tip.lerp(index_metacarpal, 0.5)
-
-
-func get_ok_circle_normal(hand_index: int, circle_center: Vector3) -> Vector3:
-	var tracker_path := &"/user/hand_tracker/left" \
-		if hand_index == 0 else &"/user/hand_tracker/right"
-	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
-
-	if not tracker or not tracker.has_tracking_data:
-		return Vector3.ZERO
-
-	var thumb_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_THUMB_TIP
-	).origin
-	var index_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP
-	).origin
-	var index_metacarpal := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL
-	).origin
-
-	# The three points describe the plane of the OK opening.
-	var thumb_edge := thumb_tip - circle_center
-	var index_edge := index_tip - circle_center
-	var knuckle_edge := index_metacarpal - circle_center
-	var normal := thumb_edge.cross(index_edge)
-	if normal.length_squared() < 0.000001:
-		normal = thumb_edge.cross(knuckle_edge)
-	if normal == Vector3.ZERO:
-		return Vector3.ZERO
-
-	var camera := get_viewport().get_camera_3d()
-	if camera:
-		var toward_camera := camera.global_position - circle_center
-		if toward_camera.dot(normal) < 0.0:
-			normal = -normal
-
-	return normal.normalized()
 
 
 const OK_GESTURE_JOINTS := [
@@ -171,16 +120,69 @@ const OK_GESTURE_JOINTS := [
 ]
 
 
+func _get_hand_tracker(hand_index: int) -> XRHandTracker:
+	var tracker_path := &"/user/hand_tracker/left" \
+		if hand_index == 0 else &"/user/hand_tracker/right"
+	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
+	if not tracker or not tracker.has_tracking_data:
+		return null
+	return tracker
+
+
+func _get_xr_origin_transform() -> Transform3D:
+	var node: Node = xr_camera if xr_camera else self
+	while node:
+		if node is XROrigin3D:
+			return (node as XROrigin3D).global_transform
+		node = node.get_parent()
+	return Transform3D.IDENTITY
+
+
 func _joint_origin(tracker: XRHandTracker, joint: XRHandTracker.HandJoint) -> Vector3:
 	return tracker.get_hand_joint_transform(joint).origin
 
 
-func is_ok_gesture(hand_index: int) -> bool:
-	var tracker_path := &"/user/hand_tracker/left" \
-		if hand_index == 0 else &"/user/hand_tracker/right"
+func get_ok_circle_transform(hand_index: int) -> Transform3D:
+	var tracker := _get_hand_tracker(hand_index)
+	if not tracker:
+		return Transform3D.IDENTITY
 
-	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
-	if not tracker or not tracker.has_tracking_data:
+	var origin_xform := _get_xr_origin_transform()
+	var thumb_prox := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL)
+	var thumb_dist := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_DISTAL)
+	var thumb_tip := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_TIP)
+	var index_prox := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL)
+	var index_inter := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE)
+	var index_tip := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP)
+
+	# Four cardinal points around the finger loop: touching tips (front),
+	# base knuckles (back), index middle joint (top), and thumb middle joint (bottom).
+	var front := (thumb_tip + index_tip) * 0.5
+	var back := (index_prox + thumb_prox) * 0.5
+	var top := index_inter
+	var bottom := thumb_dist
+
+	var center := (front + back + top + bottom) * 0.25
+
+	# Compute the plane of the finger circle from its two crossing diameters.
+	var across := front - back
+	var up := top - bottom
+	var normal := across.cross(up)
+	if hand_index == 1:
+		normal = -normal
+	if normal.length_squared() < 0.000001:
+		return Transform3D(Basis.IDENTITY, center)
+
+	var z_axis := normal.normalized()
+	var y_axis := up.normalized()
+	var x_axis := y_axis.cross(z_axis)
+
+	return Transform3D(Basis(x_axis, y_axis, z_axis), center)
+
+
+func is_ok_gesture(hand_index: int) -> bool:
+	var tracker := _get_hand_tracker(hand_index)
+	if not tracker:
 		return false
 
 	for joint in OK_GESTURE_JOINTS:
