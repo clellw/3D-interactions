@@ -6,7 +6,12 @@ extends Node3D
 
 @onready var mic_player: AudioStreamPlayer = $AudioStreamPlayer
 @onready var mic_bus_idx: int = AudioServer.get_bus_index("Mic")
-@export var blow_threshold_db: float = -40.0 # Blowing is usually much louder than talking
+@export_group("Blow Detection")
+@export var blow_threshold_db: float = -40.0
+@export var min_blow_ratio: float = 0.65
+@export var blow_confirm_time: float = 0.15
+
+@export_group("")
 @export var particle_forward_local: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 @export_group("OK Gesture")
@@ -16,6 +21,7 @@ extends Node3D
 
 @onready var frost_breath: Node3D = $FrostBreath
 var spectrum: AudioEffectSpectrumAnalyzerInstance
+var _blow_hold_time: float = 0.0
 @onready var blow_magic_circle: Node3D = $BlowMagicCircle
 @onready var _circle_base_scale: Vector3 = blow_magic_circle.scale
 
@@ -34,10 +40,9 @@ func _ready() -> void:
 		xr_interface.session_begun.connect(_on_xr_session_begun)
 	else:
 		request_mic_access()
-	#spectrum = AudioServer.get_bus_effect_instance(mic_bus_idx, 0)
-
-	# Uncomment to calibrate values in your Output log:
-	# print("Low: %.4f | Voice: %.4f | Ratio: %.2f | Blowing: %s" % [low_rumble, voice_band, ratio, is_blowing])
+	spectrum = _find_spectrum_analyzer()
+	if not spectrum:
+		push_warning("No AudioEffectSpectrumAnalyzer found on the 'Mic' audio bus")
 
 func _on_xr_session_begun() -> void:
 	await get_tree().create_timer(1.0).timeout
@@ -97,13 +102,43 @@ func _physics_process(delta: float) -> void:
 		if xr_camera:
 			frost_breath.global_rotation = xr_camera.global_rotation
 			
-		if peak_db >= blow_threshold_db:
-			spell_activated.emit(true)
-		else:
-			spell_activated.emit(false)
+		spell_activated.emit(_update_blow_state(delta, peak_db))
 	else:
+		_blow_hold_time = 0.0
 		blow_magic_circle.visible = false
 		spell_activated.emit(false)
+
+
+func _find_spectrum_analyzer() -> AudioEffectSpectrumAnalyzerInstance:
+	if mic_bus_idx < 0:
+		return null
+	for i in AudioServer.get_bus_effect_count(mic_bus_idx):
+		if AudioServer.get_bus_effect(mic_bus_idx, i) is AudioEffectSpectrumAnalyzer:
+			return AudioServer.get_bus_effect_instance(mic_bus_idx, i)
+	return null
+
+
+func _update_blow_state(delta: float, peak_db: float) -> bool:
+	var raw_blowing := peak_db >= blow_threshold_db
+	if raw_blowing and spectrum:
+		var low := spectrum.get_magnitude_for_frequency_range(
+			20.0, 95.0, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_AVERAGE
+		).length()
+		var voice := spectrum.get_magnitude_for_frequency_range(
+			250.0, 2000.0, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_AVERAGE
+		).length()
+		var high := spectrum.get_magnitude_for_frequency_range(
+			2800.0, 7000.0, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_AVERAGE
+		).length()
+		var ratio := (low + high) / maxf(voice, 0.00001)
+		raw_blowing = ratio >= min_blow_ratio
+
+	if raw_blowing:
+		_blow_hold_time = minf(_blow_hold_time + delta, blow_confirm_time)
+	else:
+		_blow_hold_time = 0.0
+
+	return _blow_hold_time >= blow_confirm_time
 
 
 const OK_GESTURE_JOINTS := [
