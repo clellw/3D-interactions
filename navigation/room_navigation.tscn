@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://navigation/room_navigation.gd" id="1_nav"]
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_room"]
+geometry_source_geometry_mode = 1
+geometry_source_group_name = &"navigation_geometry"
+filter_baking_aabb = AABB(-12.5, -1, -12.5, 25, 4, 25)
+agent_height = 2.0
+agent_radius = 0.5
+agent_max_climb = 0.25
+
+[node name="RoomNavigation" type="NavigationRegion3D"]
+navigation_mesh = SubResource("NavigationMesh_room")
+script = ExtResource("1_nav")
