@@ -23,10 +23,10 @@
 [ext_resource type="Script" uid="uid://dekks8k3b6t5a" path="res://menu/finger_poke.gd" id="16_1u8w0"]
 [ext_resource type="PackedScene" uid="uid://dgbh2ndlpdsay" path="res://objects/drawer/drawer.tscn" id="16_2cqfq"]
 [ext_resource type="Script" uid="uid://hey6c07yk48q" path="res://objects/torch_room.gd" id="16_torchroom"]
+[ext_resource type="PackedScene" uid="uid://c1j0y4mxr2c0a" path="res://spells/attract_spell/attract_spell.tscn" id="17_attract"]
 [ext_resource type="Script" uid="uid://baf56bp0awym0" path="res://game/power_progression.gd" id="21_getpj"]
 [ext_resource type="PackedScene" path="res://menu/menu_panel.tscn" id="23_0odxb"]
 [ext_resource type="Script" uid="uid://drgemh5xoh3o3" path="res://menu/menu_manager.gd" id="24_lswn8"]
-[ext_resource type="PackedScene" uid="uid://c1j0y4mxr2c0a" path="res://spells/attract_spell/attract_spell.tscn" id="17_attract"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -450,8 +450,6 @@ sides = 10
 
 [node name="Drawer" parent="." unique_id=1043518879 instance=ExtResource("16_2cqfq")]
 transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, -2, 0.14456987, -1)
-
-[connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
 
 [node name="PowerProgression" type="Node" parent="." unique_id=204817130]
 script = ExtResource("21_getpj")
