@@ -26,6 +26,9 @@ signal failed(reason: String)
 @export var max_record_seconds := 8.0
 
 const BUS_NAME := "WitRecord"
+## Bus of the always-on microphone (the blow spell's player). If it has an
+## AudioEffectRecord, we record from it instead of opening a second microphone.
+const SHARED_MIC_BUS := "Mic"
 const API_URL := "https://api.wit.ai/speech"
 
 var _effect: AudioEffectRecord
@@ -61,7 +64,8 @@ func start_listening() -> void:
 		failed.emit("Token wit.ai manquant.")
 		return
 	_effect.set_recording_active(true)
-	_mic.play()
+	if _mic:
+		_mic.play()
 	_recording = true
 	_timer.start(max_record_seconds)
 	listening_started.emit()
@@ -73,7 +77,8 @@ func stop_and_send() -> void:
 	_recording = false
 	_timer.stop()
 	_effect.set_recording_active(false)
-	_mic.stop()
+	if _mic:
+		_mic.stop()
 	listening_stopped.emit()
 
 	var rec := _effect.get_recording()
@@ -88,6 +93,10 @@ func stop_and_send() -> void:
 		"Authorization: Bearer " + wit_token,
 		"Content-Type: audio/raw;encoding=signed-integer;bits=16;rate=%d;endian=little" % rec.mix_rate,
 	])
+	# A previous phrase is still being processed by wit.ai: drop it, the
+	# newest one is what the player wants (avoids error 44, ERR_BUSY).
+	if _http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		_http.cancel_request()
 	var err := _http.request_raw(API_URL + "?v=" + api_version, headers,
 		HTTPClient.METHOD_POST, _to_mono_s16(rec))
 	if err != OK:
@@ -103,6 +112,20 @@ func listen_for(seconds: float) -> void:
 # ───────────────────────────── Audio ─────────────────────────────
 
 func _setup_audio() -> void:
+	# Preferred: record from the shared "Mic" bus, which the blow spell keeps
+	# listening all the time. A second AudioStreamMicrophone must be avoided:
+	# on Windows, stopping one microphone player stops the capture for all of
+	# them, so after each thunder phrase the blow spell only got silence.
+	var shared_idx := AudioServer.get_bus_index(SHARED_MIC_BUS)
+	if shared_idx != -1:
+		for i in AudioServer.get_bus_effect_count(shared_idx):
+			var effect := AudioServer.get_bus_effect(shared_idx, i)
+			if effect is AudioEffectRecord:
+				_effect = effect
+				_mic = null
+				return
+
+	# Fallback: our own muted bus and microphone player.
 	var idx := AudioServer.get_bus_index(BUS_NAME)
 	if idx == -1:
 		AudioServer.add_bus()
@@ -156,7 +179,8 @@ func _on_request_completed(result: int, code: int, _headers: PackedStringArray, 
 			final = objs[i]
 			break
 	
-	print(JSON.stringify(final, "\t"))
+	if OS.is_stdout_verbose():
+		print(JSON.stringify(final, "\t"))
 
 	var text: String = final.get("text", "")
 	if text.is_empty():
