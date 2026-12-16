@@ -154,13 +154,19 @@ func _physics_process(delta : float) -> void:
 # ---- Link management ---------------------------------------------------------
 
 func _try_stick_to_collider(collider : Object, shape_index : int, palm_pos : Vector3) -> void:
-	if collider is RigidBody3D:
-		if collider.freeze or (collider is PickupAbleBody3D and collider.is_picked_up()):
-			return
-	elif not (collider is Mannequin):
-		return
+	var target : Node3D = null
+	if collider is AttractArea3D:
+		target = (collider as AttractArea3D).get_target_body()
+	elif collider is RigidBody3D or collider is Mannequin:
+		target = collider as Node3D
 
-	_linked_target = collider as Node3D
+	if target == null:
+		return
+	if target is RigidBody3D:
+		if target.freeze or (target is PickupAbleBody3D and target.is_picked_up()):
+			return
+
+	_linked_target = target
 	_linked_anchor = _get_hit_shape_node(collider as CollisionObject3D, shape_index)
 	_rest_distance = palm_pos.distance_to(_linked_anchor.global_position)
 
