@@ -8,6 +8,12 @@ extends Node3D
 @onready var mic_bus_idx: int = AudioServer.get_bus_index("Mic")
 @export var blow_threshold_db: float = -40.0 # Blowing is usually much louder than talking
 @export var particle_forward_local: Vector3 = Vector3(0.0, 0.0, -1.0)
+
+@export_group("OK Gesture")
+@export var tip_touch_ratio: float = 0.22
+@export var min_index_curl_deg: float = 60.0
+@export var min_thumb_curl_deg: float = 40.0
+
 @onready var frost_breath: Node3D = $FrostBreath
 var spectrum: AudioEffectSpectrumAnalyzerInstance
 @onready var blow_magic_circle: Node3D = $BlowMagicCircle
@@ -151,36 +157,59 @@ func get_ok_circle_normal(hand_index: int, circle_center: Vector3) -> Vector3:
 	return normal.normalized()
 
 
-func is_ok_gesture(hand: int) -> bool:
+const OK_GESTURE_JOINTS := [
+	XRHandTracker.HAND_JOINT_WRIST,
+	XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_THUMB_METACARPAL,
+	XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_THUMB_PHALANX_DISTAL,
+	XRHandTracker.HAND_JOINT_THUMB_TIP,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_DISTAL,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP,
+]
+
+
+func _joint_origin(tracker: XRHandTracker, joint: XRHandTracker.HandJoint) -> Vector3:
+	return tracker.get_hand_joint_transform(joint).origin
+
+
+func is_ok_gesture(hand_index: int) -> bool:
 	var tracker_path := &"/user/hand_tracker/left" \
-		if hand == 0 else &"/user/hand_tracker/right"
+		if hand_index == 0 else &"/user/hand_tracker/right"
 
 	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
 	if not tracker or not tracker.has_tracking_data:
 		return false
 
-	var wrist := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_WRIST
-	).origin
+	for joint in OK_GESTURE_JOINTS:
+		if not (tracker.get_hand_joint_flags(joint) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
+			return false
 
-	var thumb_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_THUMB_TIP
-	).origin
+	var wrist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_WRIST)
+	var middle_knuckle := _joint_origin(tracker, XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL)
 
-	var index_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP
-	).origin
+	var thumb_meta := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_METACARPAL)
+	var thumb_prox := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL)
+	var thumb_dist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_DISTAL)
+	var thumb_tip := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_TIP)
 
-	var middle_metacarpal := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_MIDDLE_FINGER_METACARPAL
-	).origin
+	var index_prox := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL)
+	var index_inter := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE)
+	var index_dist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_DISTAL)
+	var index_tip := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP)
 
-	# Relative scale makes the threshold independent of hand size.
-	var hand_size := wrist.distance_to(middle_metacarpal)
-	var thumb_index_distance := thumb_tip.distance_to(index_tip)
+	# 1. Tips must be touching (scaled by palm length so it adapts to hand size).
+	var palm_length := wrist.distance_to(middle_knuckle)
+	if thumb_tip.distance_to(index_tip) > palm_length * tip_touch_ratio:
+		return false
 
-	# 25% of hand length; adjust after testing on your headset.
-	return thumb_index_distance < hand_size * 0.25
+	# 2. Thumb and index must both be at least half curled to form a circle.
+	var index_curl_deg := rad_to_deg((index_inter - index_prox).angle_to(index_tip - index_dist))
+	var thumb_curl_deg := rad_to_deg((thumb_prox - thumb_meta).angle_to(thumb_tip - thumb_dist))
+
+	return index_curl_deg >= min_index_curl_deg and thumb_curl_deg >= min_thumb_curl_deg
 
 
 	
