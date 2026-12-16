@@ -57,17 +57,26 @@ func _on_permission_result(permission: String, granted: bool) -> void:
 
 
 func _start_microphone() -> void:
-	if mic_player.stream is AudioStreamMicrophone and not mic_player.playing:
+	# A paused player reports playing == false. Calling play() again would
+	# create a second microphone playback, and freeing the first one stops
+	# the system microphone capture (the new one then only gets silence).
+	if mic_player.stream is AudioStreamMicrophone and not mic_player.playing and not mic_player.stream_paused:
 		mic_player.play()
 
 
 
 func _physics_process(delta: float) -> void:
+	if mic_player and not mic_player.playing:
+		if OS.get_name() != "Android" or OS.get_granted_permissions().has("android.permission.RECORD_AUDIO"):
+			_start_microphone()
+
 	var peak_db := -80.0
 	if mic_bus_idx >= 0:
 		peak_db = AudioServer.get_bus_peak_volume_left_db(mic_bus_idx, 0)
 
-	var detected := is_ok_gesture(hand)
+	# The ice spell stays locked until the fire challenges are done.
+	var unlocked := PowerProgression.is_unlocked_in(get_tree(), Globals.ELEMENTS.ICE)
+	var detected := unlocked and is_ok_gesture(hand)
 
 
 	if detected:

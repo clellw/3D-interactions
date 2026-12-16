@@ -76,6 +76,9 @@ var _peak_blade : Vector3
 var _peak_motion : Vector3
 var _cooldown_left : float = 0.0
 
+func _ready() -> void:
+	add_to_group(&"sword_strikes")
+
 
 func _physics_process(delta : float) -> void:
 	var element : Globals.ELEMENTS = get_element()

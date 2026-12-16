@@ -65,6 +65,7 @@ var _segment_count : int = 0
 
 
 func _ready() -> void:
+	add_to_group(&"sword_frosts")
 	_segment_count = sword_fire.segment_count
 	_cold.resize(_segment_count)
 	_cold.fill(0.0)
