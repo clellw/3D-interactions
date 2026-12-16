@@ -355,6 +355,11 @@ func _ready() -> void:
 	if debug_logs:
 		NobodyWho.set_log_level("DEBUG")
 
+	# Frozen in ice: he stops talking at once.
+	var elements := get_node_or_null("../Elements")
+	if elements != null and elements.has_signal("frozen"):
+		elements.frozen.connect(_stop_speaking)
+
 	_setup_bubble()
 	_setup_voice()
 
@@ -697,7 +702,8 @@ func say_line(text: String, audio: AudioStream = null) -> void:
 func _run_line_queue() -> void:
 	_line_queue_running = true
 	while not _line_queue.is_empty() and is_inside_tree():
-		while _is_speaking() or _pending_requests > 0:
+		# Frozen in ice: queued lines wait until he's free.
+		while _is_speaking() or _pending_requests > 0 or _mannequin.is_frozen():
 			await get_tree().create_timer(0.3).timeout
 		var entry : Array = _line_queue.pop_front()
 		await _say_aloud(entry[0], true, entry[1])
@@ -830,6 +836,15 @@ func _setup_voice() -> void:
 	_voice_id = voices[0]
 
 
+## Cuts the current line (voice, system voice and bubble).
+func _stop_speaking() -> void:
+	DisplayServer.tts_stop()
+	if _voice != null:
+		_voice.stop()
+	_speech_label.hide()
+	_speech_end_msec = 0
+
+
 func _is_speaking() -> bool:
 	if _speech_pending or Time.get_ticks_msec() < _speech_end_msec:
 		return true
@@ -842,7 +857,8 @@ func _is_speaking() -> bool:
 ## for explanations). Audio priority: `audio` if given (pre-generated),
 ## then ElevenLabs, then the system voice.
 func _say_aloud(text: String, protect: bool = false, audio: AudioStream = null) -> void:
-	if text.is_empty():
+	# Frozen in ice: he can't talk (idle lines and reactions are dropped).
+	if text.is_empty() or _mannequin.is_frozen():
 		return
 	# Reserve the speech slot right away: idle lines and hit reactions wait for it.
 	_speech_pending = true
