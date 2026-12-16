@@ -1,0 +1,103 @@
+[gd_scene format=3 uid="uid://c1j0y4mxr2c0a"]
+
+[ext_resource type="Script" uid="uid://dl1xl5bvbut3w" path="res://spells/attract_spell/attract_spell.gd" id="1_attract"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_outer"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.62, 0.12, 1, 0.65)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_outer"]
+material = SubResource("StandardMaterial3D_outer")
+top_radius = 0.012
+bottom_radius = 0.012
+height = 1.0
+radial_segments = 8
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_core"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.92, 0.72, 1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_core"]
+material = SubResource("StandardMaterial3D_core")
+top_radius = 0.004
+bottom_radius = 0.004
+height = 1.0
+radial_segments = 6
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aim"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.68, 0.25, 1, 0.35)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_aim"]
+material = SubResource("StandardMaterial3D_aim")
+top_radius = 0.0025
+bottom_radius = 0.0025
+height = 1.0
+radial_segments = 6
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_palm_glow"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.75, 0.3, 1, 0.55)
+
+[sub_resource type="SphereMesh" id="SphereMesh_palm_glow"]
+material = SubResource("StandardMaterial3D_palm_glow")
+radius = 0.018
+height = 0.036
+radial_segments = 12
+rings = 8
+
+[node name="AttractSpell" type="Node3D" unique_id=1401151204]
+script = ExtResource("1_attract")
+yank_impulse_strength = 25.0
+
+[node name="RayCast3D" type="RayCast3D" parent="." unique_id=1401151205]
+top_level = true
+target_position = Vector3(0, 0, -8)
+hit_back_faces = false
+
+[node name="Beam" type="MeshInstance3D" parent="." unique_id=1401151206]
+top_level = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_outer")
+
+[node name="Core" type="MeshInstance3D" parent="Beam" unique_id=1401151207]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_core")
+
+[node name="AimLine" type="MeshInstance3D" parent="." unique_id=1401151209]
+top_level = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_aim")
+
+[node name="HandLight" type="OmniLight3D" parent="." unique_id=1401151210]
+top_level = true
+visible = false
+light_color = Color(0.68, 0.2, 1, 1)
+light_energy = 1.5
+omni_range = 0.8
+
+[node name="PalmGlow" type="MeshInstance3D" parent="HandLight" unique_id=1401151211]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_palm_glow")

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ctqmny8e5bdjh"]
 
 [ext_resource type="PackedScene" uid="uid://012swey7qfyu" path="res://assets/gltf/sword_final.glb" id="1_1ajn3"]
-[ext_resource type="Script" uid="uid://cet8acagn853a" path="res://pickup/pickup_able_body.gd" id="1_s28hv"]
+[ext_resource type="Script" uid="uid://cxf8yxtjc8mto" path="res://objects/sword.gd" id="1_s28hv"]
 [ext_resource type="Script" uid="uid://bmg4k4p2e3g3v" path="res://gestures/sword_fire.gd" id="2_fire"]
 [ext_resource type="Script" uid="uid://6trynbvf6w2h" path="res://game/Hitbox.gd" id="4_eda0f"]
 [ext_resource type="Script" path="res://gestures/sword_frost.gd" id="5_frost"]
@@ -26,11 +26,12 @@ height = 0.7
 size = Vector3(0.16, 0.5, 0.08)
 
 [node name="sword_final" type="RigidBody3D" unique_id=46524695]
-mass = 1.2
+mass = 0.5
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.33, 0)
 continuous_cd = true
 script = ExtResource("1_s28hv")
+grabbable_shapes = Array[NodePath]([NodePath("HandleShape")])
 
 [node name="Model" parent="." unique_id=1835808843 instance=ExtResource("1_1ajn3")]
 transform = Transform3D(0.07, 0, 0, 0, 0.07, 0, 0, 0, 0.07, 0, 0, 0)

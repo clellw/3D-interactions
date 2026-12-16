@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dgbh2ndlpdsay"]
+
+[ext_resource type="Script" uid="uid://yqyff8vfhtji" path="res://objects/drawer/drawer.gd" id="1_q1l4h"]
+[ext_resource type="PackedScene" path="res://objects/drawer/drawer_container.tscn" id="1_qpmo8"]
+[ext_resource type="PackedScene" uid="uid://cpgd4t06mqtbx" path="res://objects/drawer/drawer_object.tscn" id="2_beqxj"]
+
+[node name="Drawer" type="Node3D" unique_id=1043518879]
+script = ExtResource("1_q1l4h")
+
+[node name="Drawer" parent="." unique_id=1729974168 instance=ExtResource("1_qpmo8")]
+
+[node name="DrawerObject" parent="." unique_id=158974313 instance=ExtResource("2_beqxj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13700837, 0.07307534, 0)
+
+[node name="SwordSpawnPos" type="Marker3D" parent="." unique_id=1111460011]
+transform = Transform3D(-1, 8.742278e-08, -3.821371e-15, 0, -4.371139e-08, -1, -8.742278e-08, -1, 4.371139e-08, 0.21154046, 0.52917707, 0.51187027)
