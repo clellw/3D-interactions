@@ -4,9 +4,10 @@
 [ext_resource type="Script" uid="uid://cxf8yxtjc8mto" path="res://objects/sword.gd" id="1_s28hv"]
 [ext_resource type="Script" uid="uid://bmg4k4p2e3g3v" path="res://gestures/sword_fire.gd" id="2_fire"]
 [ext_resource type="Script" uid="uid://6trynbvf6w2h" path="res://game/Hitbox.gd" id="4_eda0f"]
-[ext_resource type="Script" path="res://gestures/sword_frost.gd" id="5_frost"]
-[ext_resource type="Script" path="res://gestures/sword_strike.gd" id="6_strike"]
+[ext_resource type="Script" uid="uid://3132p4ry8qxg" path="res://gestures/sword_frost.gd" id="5_frost"]
+[ext_resource type="Script" uid="uid://bgpna1sysq6dr" path="res://gestures/sword_strike.gd" id="6_strike"]
 [ext_resource type="Script" uid="uid://ce2q3qmajx3e5" path="res://game/Hurtbox.gd" id="7_hurtbox"]
+[ext_resource type="Script" uid="uid://bjotv47ai2ci1" path="res://objects/AttractArea3D.gd" id="8_jwgcx"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
 size = Vector3(0.133, 0.469, 0.035)
@@ -24,6 +25,10 @@ height = 0.7
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hurtbox"]
 size = Vector3(0.16, 0.5, 0.08)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_uhwdc"]
+radius = 0.25
+height = 0.5
 
 [node name="sword_final" type="RigidBody3D" unique_id=46524695]
 mass = 0.5
@@ -64,22 +69,30 @@ metadata/_custom_type_script = "uid://6trynbvf6w2h"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44392222, 0)
 shape = SubResource("CapsuleShape3D_1xdq2")
 
-[node name="SwordFrost" type="Node3D" parent="." node_paths=PackedStringArray("sword_fire")]
+[node name="SwordFrost" type="Node3D" parent="." unique_id=914007332 node_paths=PackedStringArray("sword_fire")]
 script = ExtResource("5_frost")
 sword_fire = NodePath("../SwordFire")
 
-[node name="SwordStrike" type="Node3D" parent="." node_paths=PackedStringArray("sword_fire", "sword_frost", "hitbox")]
+[node name="SwordStrike" type="Node3D" parent="." unique_id=455314227 node_paths=PackedStringArray("sword_fire", "sword_frost", "hitbox")]
 script = ExtResource("6_strike")
 sword_fire = NodePath("../SwordFire")
 sword_frost = NodePath("../SwordFrost")
 hitbox = NodePath("../Hitbox")
 
-[node name="Hurtbox" type="Area3D" parent="."]
+[node name="Hurtbox" type="Area3D" parent="." unique_id=1185543643]
 script = ExtResource("7_hurtbox")
 metadata/_custom_type_script = "uid://ce2q3qmajx3e5"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=1234564416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, 0)
 shape = SubResource("BoxShape3D_hurtbox")
+
+[node name="AttractArea3D" type="Area3D" parent="." unique_id=1606321276 node_paths=PackedStringArray("linked_body")]
+script = ExtResource("8_jwgcx")
+linked_body = NodePath("..")
+
+[node name="HandleAttrackShape" type="CollisionShape3D" parent="AttractArea3D" unique_id=495316908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.199, 0)
+shape = SubResource("CapsuleShape3D_uhwdc")
 
 [connection signal="hit_by" from="Hurtbox" to="SwordFrost" method="_on_hurtbox_hit_by"]

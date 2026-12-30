@@ -74,6 +74,7 @@ yank_impulse_strength = 25.0
 top_level = true
 target_position = Vector3(0, 0, -8)
 hit_back_faces = false
+collide_with_areas = true
 
 [node name="Beam" type="MeshInstance3D" parent="." unique_id=1401151206]
 top_level = true
