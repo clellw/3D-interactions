@@ -27,6 +27,7 @@
 [ext_resource type="Script" uid="uid://baf56bp0awym0" path="res://game/power_progression.gd" id="21_getpj"]
 [ext_resource type="PackedScene" path="res://menu/menu_panel.tscn" id="23_0odxb"]
 [ext_resource type="Script" uid="uid://drgemh5xoh3o3" path="res://menu/menu_manager.gd" id="24_lswn8"]
+[ext_resource type="Material" uid="uid://bgrwke7ojor14" path="res://assets/materials/wood.tres" id="30_kq58d"]
 [ext_resource type="PackedScene" path="res://navigation/room_navigation.tscn" id="30_roomnav"]
 [ext_resource type="Script" uid="uid://dvs67n4wquqbh" path="res://navigation/follow_headset.gd" id="31_followhead"]
 
@@ -131,6 +132,25 @@ center_offset = Vector3(0, 10, 0)
 [sub_resource type="BoxShape3D" id="BoxShape3D_aqimi"]
 size = Vector3(24.536163, 0.47070313, 24.531845)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uhwdc"]
+transparency = 1
+albedo_color = Color(0.67058825, 1, 1, 0.1764706)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1xdq2"]
+size = Vector3(1.0872803, 8.591919, 0.63879395)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kq58d"]
+size = Vector3(1.0872803, 8.591919, 0.63879395)
+
+[sub_resource type="BoxMesh" id="BoxMesh_htxhm"]
+size = Vector3(0.13830566, 8.591919, 0.8076782)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_seu75"]
+size = Vector3(0.13830566, 8.591919, 0.8076782)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_htxhm"]
+size = Vector3(0.13830566, 8.591919, 0.8076782)
+
 [node name="Main" type="Node3D" unique_id=1288509691]
 
 [node name="StartVR" type="Node3D" parent="." unique_id=1237672918 node_paths=PackedStringArray("xr_origin", "xr_camera")]
@@ -206,9 +226,9 @@ script = ExtResource("7_yj2fr")
 
 [node name="LeftHandHumanoid2" parent="XROrigin3D/LeftHandMesh" unique_id=1103021127 instance=ExtResource("2_3hxem")]
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2104092859) index="1" unique_id=1973581196]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2073369260) index="1" unique_id=1973581196]
 
-[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2104092859) index="2" unique_id=554109447]
+[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/LeftHandMesh/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1103021127, 2073369260) index="2" unique_id=554109447]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -236,10 +256,10 @@ hand = 1
 
 [node name="RightHandHumanoid2" parent="XROrigin3D/RightHandMesh" unique_id=90653821 instance=ExtResource("3_oifi1")]
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 1448953082) index="1" unique_id=1677190653]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 86910651) index="1" unique_id=1677190653]
 hand_tracker = &"/user/hand_tracker/right"
 
-[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 1448953082) index="2" unique_id=1145812469]
+[node name="XRHandFallbackModifier3D" type="SkeletonModifier3D" parent="XROrigin3D/RightHandMesh/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(90653821, 86910651) index="2" unique_id=1145812469]
 unique_name_in_owner = false
 process_mode = 0
 process_priority = 0
@@ -471,6 +491,38 @@ panel = NodePath("../MenuPanel")
 pokes = [NodePath("../XROrigin3D/LeftFingerPoke"), NodePath("../XROrigin3D/RightFingerPoke")]
 suspended_nodes = [NodePath("../XROrigin3D/LeftHandController/PickupHandler"), NodePath("../XROrigin3D/RightHandController/PickupHandler"), NodePath("../XROrigin3D/RightSnapDetector"), NodePath("../XROrigin3D/LeftSnapDetector"), NodePath("../XROrigin3D/DeathBall"), NodePath("../XROrigin3D/Electricity"), NodePath("../XROrigin3D/thunder_spell"), NodePath("../BlowMagic")]
 voice_loader = NodePath("../XROrigin3D/VoiceRecognitionLoader")
+
+[node name="Pillar" type="Node3D" parent="." unique_id=508922499]
+
+[node name="Glass" type="MeshInstance3D" parent="Pillar" unique_id=2142821554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0550164, 3.7959595, 1.7112072)
+material_override = SubResource("StandardMaterial3D_uhwdc")
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Pillar/Glass" unique_id=126816025]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pillar/Glass/StaticBody3D" unique_id=1301592048]
+shape = SubResource("BoxShape3D_kq58d")
+
+[node name="WoodPillarLeft" type="MeshInstance3D" parent="Pillar" unique_id=463571726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.61014533, 4.1984463, 1.6316998)
+material_override = ExtResource("30_kq58d")
+mesh = SubResource("BoxMesh_htxhm")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Pillar/WoodPillarLeft" unique_id=1032779118]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pillar/WoodPillarLeft/StaticBody3D" unique_id=1319803365]
+shape = SubResource("BoxShape3D_seu75")
+
+[node name="WoodPillarRight" type="MeshInstance3D" parent="Pillar" unique_id=1828460181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5786985, 4.1984463, 1.7181959)
+material_override = ExtResource("30_kq58d")
+mesh = SubResource("BoxMesh_htxhm")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Pillar/WoodPillarRight" unique_id=978547849]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pillar/WoodPillarRight/StaticBody3D" unique_id=796889317]
+shape = SubResource("BoxShape3D_htxhm")
 
 [connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
 
