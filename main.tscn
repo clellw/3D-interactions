@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://dym3ekgbygprn" path="res://xr_hand_fallback_modifier_3d.gd" id="8_gdsnk"]
 [ext_resource type="Script" uid="uid://qxqkpy1ruwrd" path="res://gestures/finger_snap_detector.gd" id="9_snap"]
 [ext_resource type="PackedScene" uid="uid://bqh1uqn0q7vwg" path="res://pillar_demo.tscn" id="10_2cqfq"]
+[ext_resource type="PackedScene" uid="uid://ny74d8kiffr3" path="res://objects/mannequin.tscn" id="10_4c57u"]
 [ext_resource type="Script" uid="uid://4phlv5tt20kt" path="res://gestures/death_ball.gd" id="10_death"]
 [ext_resource type="PackedScene" uid="uid://27mh7uxvcq2m" path="res://electricity.tscn" id="10_vivmo"]
 [ext_resource type="Script" uid="uid://coxvdw7emgvdp" path="res://body/player_body.gd" id="11_body"]
@@ -435,6 +436,11 @@ spot_range = 10.0
 spot_attenuation = -1.5
 spot_angle = 8.609921
 
+[node name="Mannequin" parent="." unique_id=48309245 node_paths=PackedStringArray("user_circle", "xr_camera") instance=ExtResource("10_4c57u")]
+transform = Transform3D(0.027113397, 0, -0.24852538, 0, 0.25, 0, 0.24852538, 0, 0.027113397, 0.03892696, 0, -3.0746999)
+user_circle = NodePath("../UserCircle")
+xr_camera = NodePath("../XROrigin3D/XRCamera3D")
+
 [node name="BlowMagic" parent="." unique_id=1901747355 node_paths=PackedStringArray("xr_camera") instance=ExtResource("12_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2961502, 0)
 xr_camera = NodePath("../XROrigin3D/XRCamera3D")
@@ -461,6 +467,7 @@ transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, -2, 0.14
 
 [node name="PowerProgression" type="Node" parent="." unique_id=204817130]
 script = ExtResource("21_getpj")
+unlock_everything = true
 
 [node name="MenuPanel" parent="." unique_id=407383347 instance=ExtResource("23_0odxb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.7)

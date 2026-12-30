@@ -62,6 +62,12 @@ var _base_rotation: Vector3
 var _tilt: Vector3 = Vector3.ZERO
 var _angular_velocity: Vector3 = Vector3.ZERO
 
+## Walking speed multiplier, set by MannequinElements (faster when burning,
+## slower while freezing).
+var speed_scale: float = 1.0
+# Frozen in ice (MannequinElements): no walking, no wobbling, no talking.
+var _frozen: bool = false
+
 func _ready() -> void:
 	_base_rotation = rotation
 	if user_circle == null:
@@ -70,6 +76,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_follow_path(delta)
+	# Frozen in ice: stuck in his current pose.
+	if _frozen:
+		return
   # Hooke's law: acceleration = -stiffness * displacement - damping * velocity
 	var spring_accel := -stiffness * _tilt - damping * _angular_velocity
 	_angular_velocity += spring_accel * delta
@@ -88,6 +97,19 @@ func is_moving() -> bool:
 	return not _path.is_empty()
 
 
+## True while he's trapped in ice (see MannequinElements).
+func is_frozen() -> bool:
+	return _frozen
+
+
+## Called by MannequinElements: frozen stops him right away.
+func set_frozen(value: bool) -> void:
+	_frozen = value
+	if _frozen:
+		stop_walking()
+		_angular_velocity = Vector3.ZERO
+
+
 ## Requests a walk to (x, z) in world coordinates. The target is corrected
 ## when it is outside the room or inside the forbidden circle.
 ## The navigation finds the way around walls, furniture and the user circle;
@@ -95,6 +117,8 @@ func is_moving() -> bool:
 func walk_to(x: float, z: float) -> void:
 	if user_circle == null:
 		push_error("Mannequin: cannot walk without user_circle.")
+		return
+	if _frozen:
 		return
 	var target := _sanitize_target(Vector2(x, z))
 	_target = Vector3(target.x, global_position.y, target.y)
@@ -124,7 +148,7 @@ func _compute_path() -> void:
 
 
 func _follow_path(delta: float) -> void:
-	if _path.is_empty():
+	if _path.is_empty() or _frozen:
 		return
 	# The walkable area changed (the player moved, furniture...): new path.
 	var map: RID = get_world_3d().get_navigation_map()
@@ -137,7 +161,7 @@ func _follow_path(delta: float) -> void:
 	var next: Vector3 = _path[0]
 	var to_next := Vector2(next.x - global_position.x, next.z - global_position.z)
 	var distance := to_next.length()
-	var step := move_speed * delta
+	var step := move_speed * speed_scale * delta
 	if distance <= maxf(step, WAYPOINT_REACHED):
 		global_position = Vector3(next.x, global_position.y, next.z)
 		_path.remove_at(0)
@@ -199,7 +223,12 @@ func _sanitize_target(target: Vector2) -> Vector2:
 	return target
 
 
-func _on_hurtbox_hit(damage: float, direction: Vector3, power: float, position_hit: Vector3) -> void:
+## element (Globals.ELEMENTS) is not used here: fire and ice are handled by
+## MannequinElements (through the Hurtbox's hit_by signal).
+func _on_hurtbox_hit(damage: float, direction: Vector3, power: float, position_hit: Vector3, element: Globals.ELEMENTS) -> void:
+	# Frozen in ice: hits don't make him wobble.
+	if _frozen:
+		return
 	# Note: offset must be (hit - pivot), not (pivot - hit)
 	knockback(power, direction, position_hit)
 
