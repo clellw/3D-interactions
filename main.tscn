@@ -30,6 +30,7 @@
 [ext_resource type="Material" uid="uid://bgrwke7ojor14" path="res://assets/materials/wood.tres" id="30_kq58d"]
 [ext_resource type="PackedScene" path="res://navigation/room_navigation.tscn" id="30_roomnav"]
 [ext_resource type="Script" uid="uid://dvs67n4wquqbh" path="res://navigation/follow_headset.gd" id="31_followhead"]
+[ext_resource type="PackedScene" uid="uid://xlvhh3ki3hl2" path="res://objects/key.tscn" id="31_seu75"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eyx45"]
 sky_horizon_color = Color(0.64625, 0.65575, 0.67075, 1)
@@ -523,6 +524,9 @@ mesh = SubResource("BoxMesh_htxhm")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pillar/WoodPillarRight/StaticBody3D" unique_id=796889317]
 shape = SubResource("BoxShape3D_htxhm")
+
+[node name="Key" parent="Pillar" unique_id=1984807200 instance=ExtResource("31_seu75")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2986906, 1.1261159, -1.0718439)
 
 [connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
 
