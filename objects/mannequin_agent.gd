@@ -721,12 +721,13 @@ func _wander_loop() -> void:
 
 
 func _wander_once() -> void:
-	var half := _mannequin.room_half_size
+	# Wander zone: a part of the room around its center (wander_area_percent).
+	var area := _mannequin.get_wander_area()
 	var current := Vector2(_mannequin.global_position.x, _mannequin.global_position.z)
 	var target := current
 	# The mannequin corrects targets that fall inside the user circle.
 	for attempt in range(10):
-		var candidate := Vector2(randf_range(-half.x, half.x), randf_range(-half.y, half.y))
+		var candidate := Vector2(randf_range(area.position.x, area.end.x), randf_range(area.position.y, area.end.y))
 		if candidate.distance_to(current) >= min_wander_distance:
 			target = candidate
 			break
