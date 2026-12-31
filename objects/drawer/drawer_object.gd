@@ -11,11 +11,37 @@ extends PickupAbleBody3D
 @export var max_pull_speed : float = 3.0
 
 var _grab_offset_along_axis : float = 0.0
+var _is_locked : bool = false
 
 const SWORD = preload("uid://ctqmny8e5bdjh")
 
+
+func _ready() -> void:
+	super()
+	# Keep the drawer locked for as long as its Lock child exists.
+	var lock := get_node_or_null("Lock") as Area3D
+	if lock:
+		_is_locked = true
+		freeze = true
+		lock.tree_exited.connect(_on_lock_removed)
+
+
+func _on_lock_removed() -> void:
+	_is_locked = false
+	if not is_inside_tree():
+		return
+	freeze = false
+	sleeping = false
+
+
+func can_grab_shape(shape_node : Node) -> bool:
+	if _is_locked:
+		return false
+	return super(shape_node)
+
+
 func _physics_process(_delta : float) -> void:
-	if not picked_up_by:
+	if _is_locked or not picked_up_by:
 		return
 
 	var axis : Vector3 = _get_slide_axis_world()
@@ -45,6 +71,8 @@ func _get_handle_position() -> Vector3:
 # Unlike free objects, the drawer stays in place under its parent and is pulled
 # physically along its slide axis rather than reparented and frozen to the hand.
 func pick_up(pick_up_by) -> void:
+	if _is_locked:
+		return
 	if picked_up_by:
 		if picked_up_by == pick_up_by:
 			return

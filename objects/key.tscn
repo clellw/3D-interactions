@@ -61,7 +61,7 @@ size = Vector3(0.520874, 0.0501709, 0.04815674)
 height = 0.01
 radius = 0.1
 
-[node name="Key" type="RigidBody3D" unique_id=275318444]
+[node name="Key" type="RigidBody3D" unique_id=275318444 groups=["keys"]]
 script = ExtResource("1_41qn3")
 grabbable_shapes = Array[NodePath]([NodePath("HandleShape")])
 metadata/_custom_type_script = "uid://bytkj22t71ihe"
