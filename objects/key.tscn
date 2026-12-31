@@ -64,6 +64,7 @@ radius = 0.1
 [node name="Key" type="RigidBody3D" unique_id=275318444 groups=["keys"]]
 script = ExtResource("1_41qn3")
 grabbable_shapes = Array[NodePath]([NodePath("HandleShape")])
+start_frozen_for_pull = true
 metadata/_custom_type_script = "uid://bytkj22t71ihe"
 
 [node name="defaultMaterial2" type="MeshInstance3D" parent="." unique_id=335431492]

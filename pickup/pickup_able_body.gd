@@ -7,6 +7,9 @@ extends RigidBody3D
 @export var grabbable_shapes : Array[NodePath] = []
 ## Whether to apply highlight_material when this body is the closest grabbable.
 @export var enable_highlight : bool = true
+## When true, the object starts frozen in place and cannot be grabbed directly
+## until pulled free with the attract spell.
+@export var start_frozen_for_pull : bool = false
 
 var highlight_material : Material = preload("res://shaders/highlight_material.tres")
 var picked_up_by : Area3D
@@ -23,11 +26,15 @@ func _ready() -> void:
 		var shape := get_node_or_null(path) as CollisionShape3D
 		if shape:
 			_grabbable_shape_nodes.append(shape)
+	if start_frozen_for_pull:
+		freeze = true
 
 
 ## Returns true if shape_node can be grabbed on this body.
 ## When grabbable_shapes is empty, any CollisionShape3D on this body is grabbable.
 func can_grab_shape(shape_node : Node) -> bool:
+	if start_frozen_for_pull and freeze and not picked_up_by:
+		return false
 	if _grabbable_shape_nodes.is_empty():
 		return true
 	return _grabbable_shape_nodes.has(shape_node)

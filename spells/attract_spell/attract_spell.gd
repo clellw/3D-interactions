@@ -187,7 +187,7 @@ func _physics_process(delta : float) -> void:
 
 func _try_link(collider : Object, shape_index : int, palm_pos : Vector3) -> void:
 	if collider is RigidBody3D:
-		if collider.freeze or (collider is PickupAbleBody3D and collider.is_picked_up()):
+		if _is_blocked_by_freeze(collider) or (collider is PickupAbleBody3D and collider.is_picked_up()):
 			return
 		_anchor_local = _get_hit_shape_local(collider, shape_index) if collider is DrawerObject else _get_grab_anchor_local(collider, shape_index)
 	elif collider is Mannequin:
@@ -199,11 +199,18 @@ func _try_link(collider : Object, shape_index : int, palm_pos : Vector3) -> void
 	_rest_distance = palm_pos.distance_to(_target.to_global(_anchor_local))
 
 
+func _is_blocked_by_freeze(body : RigidBody3D) -> bool:
+	if not body.freeze:
+		return false
+	# Allow pulling objects explicitly meant to start suspended in place.
+	return not (body is PickupAbleBody3D and body.start_frozen_for_pull)
+
+
 func _is_target_valid() -> bool:
 	if not is_instance_valid(_target):
 		return false
 	if _target is RigidBody3D:
-		if _target.freeze:
+		if _is_blocked_by_freeze(_target):
 			return false
 		if _target is PickupAbleBody3D and _target.is_picked_up():
 			return false

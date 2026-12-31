@@ -526,7 +526,7 @@ mesh = SubResource("BoxMesh_htxhm")
 shape = SubResource("BoxShape3D_htxhm")
 
 [node name="Key" parent="." unique_id=1984807200 instance=ExtResource("31_seu75")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9101181, 1.3995016, -0.55429745)
+transform = Transform3D(-0.016514428, -0.9998636, 0, 0.9998636, -0.016514428, 0, 0, 0, 1, -1.7183444, 2.3243232, -1.1213984)
 
 [connection signal="thunder_launch" from="XROrigin3D/Electricity" to="XROrigin3D/thunder_spell" method="_on_electricity_thunder_launch"]
 
