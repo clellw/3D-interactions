@@ -25,3 +25,7 @@ mesh = SubResource("TorusMesh_abwix")
 [node name="InnerCircle" type="MeshInstance3D" parent="." unique_id=1034031148]
 transform = Transform3D(0.3, 0, 0, 0, -1.3113417e-08, -0.3, 0, 0.3, -1.3113417e-08, 0, 0, 0)
 mesh = SubResource("TorusMesh_abwix")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=27823047]
+light_color = Color(0.69411767, 1, 1, 1)
+omni_range = 0.5

@@ -186,16 +186,30 @@ func _physics_process(delta : float) -> void:
 # ---- Link management ---------------------------------------------------------
 
 func _try_link(collider : Object, shape_index : int, palm_pos : Vector3) -> void:
-	if collider is RigidBody3D:
-		if _is_blocked_by_freeze(collider) or (collider is PickupAbleBody3D and collider.is_picked_up()):
-			return
-		_anchor_local = _get_hit_shape_local(collider, shape_index) if collider is DrawerObject else _get_grab_anchor_local(collider, shape_index)
-	elif collider is Mannequin:
-		_anchor_local = _get_hit_shape_local(collider as CollisionObject3D, shape_index)
-	else:
+	var target : Node3D = null
+	var hit_area : AttractArea3D = collider as AttractArea3D
+
+	# Resolve AttractArea3D helpers to their linked body so big aim zones grab the item.
+	if hit_area:
+		target = hit_area.get_target_body()
+	elif collider is RigidBody3D or collider is Mannequin:
+		target = collider as Node3D
+
+	if target == null:
 		return
 
-	_target = collider as Node3D
+	if target is RigidBody3D:
+		if _is_blocked_by_freeze(target) or (target is PickupAbleBody3D and target.is_picked_up()):
+			return
+		if target is DrawerObject:
+			var anchor_source : CollisionObject3D = hit_area if hit_area else (target as CollisionObject3D)
+			_anchor_local = target.to_local(_get_hit_shape_node(anchor_source, shape_index).global_position)
+		else:
+			_anchor_local = _get_grab_anchor_local(target, -1 if hit_area else shape_index)
+	else:
+		_anchor_local = _get_hit_shape_local(target as CollisionObject3D, shape_index)
+
+	_target = target
 	_rest_distance = palm_pos.distance_to(_target.to_global(_anchor_local))
 
 
@@ -204,6 +218,18 @@ func _is_blocked_by_freeze(body : RigidBody3D) -> bool:
 		return false
 	# Allow pulling objects explicitly meant to start suspended in place.
 	return not (body is PickupAbleBody3D and body.start_frozen_for_pull)
+
+
+# Returns the exact CollisionShape3D node that the ray hit (centered on that
+# part, such as HandleShape on the sword or handle_col on the drawer).
+func _get_hit_shape_node(body : CollisionObject3D, shape_index : int) -> Node3D:
+	if shape_index >= 0:
+		var owner_id : int = body.shape_find_owner(shape_index)
+		if owner_id != -1:
+			var shape_node := body.shape_owner_get_owner(owner_id) as Node3D
+			if shape_node:
+				return shape_node
+	return body
 
 
 func _is_target_valid() -> bool:
@@ -389,6 +415,8 @@ func _get_grab_anchor_local(body : RigidBody3D, shape_index : int) -> Vector3:
 
 
 func _get_hit_shape_local(body : CollisionObject3D, shape_index : int) -> Vector3:
+	if shape_index < 0:
+		return Vector3.ZERO
 	var owner_id : int = body.shape_find_owner(shape_index)
 	if owner_id != -1:
 		var shape_node := body.shape_owner_get_owner(owner_id) as Node3D

@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://ce2q3qmajx3e5" path="res://game/Hurtbox.gd" id="3_yef8s"]
 [ext_resource type="Script" uid="uid://cagh1jky7gjto" path="res://objects/mannequin_agent.gd" id="4_t7aa0"]
 [ext_resource type="Script" uid="uid://cv0tyci6fbt0u" path="res://objects/elevenlabs_speaker.gd" id="4_vfki0"]
+[ext_resource type="Script" path="res://objects/mannequin_elements.gd" id="10_elements"]
+[ext_resource type="PackedScene" path="res://objects/ice_block.tscn" id="11_iceblock"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wxr5f"]
 radius = 0.0048828125
@@ -145,8 +147,10 @@ shape = SubResource("CapsuleShape3D_pu85u")
 transform = Transform3D(1, 0, 0, 0, 0.044437822, -0.9990122, 0, 0.9990122, 0.044437822, 0, 5.79679, 2.902526)
 shape = SubResource("CapsuleShape3D_8do4m")
 
-[node name="Node3D" type="Node3D" parent="." unique_id=210160171]
+[node name="Elements" type="Node3D" parent="."]
+script = ExtResource("10_elements")
 
-[node name="Mannequin" type="Node3D" parent="." unique_id=48309245]
+[node name="IceBlock" parent="Elements" instance=ExtResource("11_iceblock")]
 
 [connection signal="hit" from="Hurtbox" to="." method="_on_hurtbox_hit"]
+[connection signal="hit_by" from="Hurtbox" to="Elements" method="_on_hurtbox_hit_by"]

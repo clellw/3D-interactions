@@ -54,15 +54,15 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	if(!rock_pillar.visible):
-		if(headset.position.y < 1 and !_left.palm_up and !_right.palm_up and _left.node.position.y < 0.2 and _right.node.position.y < 0.2):
+		if(headset.position.y < 1.3):
 			rock_pillar.visible = true
-	elif(headset.position.y >= 1):
+	elif(headset.position.y >= 1.3 and rock_pillar._state == rock_pillar.State.IDLE):
 		rock_pillar.visible = false
 
-		
-	var yaw: float = headset.global_rotation.y
-	position.x = headset.position.x + 2.5*sin(yaw + PI)
-	position.z = headset.position.z + 2.5*cos(yaw + PI)
+	if(rock_pillar._state == rock_pillar.State.IDLE):
+		var yaw: float = headset.global_rotation.y
+		position.x = headset.position.x + 2.5*sin(yaw + PI)
+		position.z = headset.position.z + 2.5*cos(yaw + PI)
 	
 	_time += delta
 	for s in [_left, _right]:
@@ -167,5 +167,4 @@ func _on_hand_raised(s: HandState) -> void:
 	if _time - other.last_raise <= both_hands_sync:
 		s.last_raise = -INF
 		other.last_raise = -INF
-		if(s.palm_up and other.palm_up):
-			both_hands_raised.emit()
+		both_hands_raised.emit()

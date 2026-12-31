@@ -6,11 +6,24 @@ extends Node3D
 
 @onready var mic_player: AudioStreamPlayer = $AudioStreamPlayer
 @onready var mic_bus_idx: int = AudioServer.get_bus_index("Mic")
-@export var blow_threshold_db: float = -40.0 # Blowing is usually much louder than talking
+@export_group("Blow Detection")
+@export var blow_threshold_db: float = -40.0
+@export var min_blow_ratio: float = 0.65
+@export var blow_confirm_time: float = 0.15
+
+@export_group("")
 @export var particle_forward_local: Vector3 = Vector3(0.0, 0.0, -1.0)
+
+@export_group("OK Gesture")
+@export var tip_touch_ratio: float = 0.22
+@export var min_index_curl_deg: float = 60.0
+@export var min_thumb_curl_deg: float = 40.0
+
 @onready var frost_breath: Node3D = $FrostBreath
 var spectrum: AudioEffectSpectrumAnalyzerInstance
+var _blow_hold_time: float = 0.0
 @onready var blow_magic_circle: Node3D = $BlowMagicCircle
+@onready var _circle_base_scale: Vector3 = blow_magic_circle.scale
 
 signal spell_activated(activated:bool)
 
@@ -27,10 +40,9 @@ func _ready() -> void:
 		xr_interface.session_begun.connect(_on_xr_session_begun)
 	else:
 		request_mic_access()
-	#spectrum = AudioServer.get_bus_effect_instance(mic_bus_idx, 0)
-
-	# Uncomment to calibrate values in your Output log:
-	# print("Low: %.4f | Voice: %.4f | Ratio: %.2f | Blowing: %s" % [low_rumble, voice_band, ratio, is_blowing])
+	spectrum = _find_spectrum_analyzer()
+	if not spectrum:
+		push_warning("No AudioEffectSpectrumAnalyzer found on the 'Mic' audio bus")
 
 func _on_xr_session_begun() -> void:
 	await get_tree().create_timer(1.0).timeout
@@ -80,107 +92,161 @@ func _physics_process(delta: float) -> void:
 
 
 	if detected:
-		var blow_origin := get_ok_circle_midpoint(hand)
+		var circle_transform := get_ok_circle_transform(hand)
 		blow_magic_circle.visible = true
-		blow_magic_circle.global_position = blow_origin + Vector3(-0.02,0.025,0.025)
-		blow_magic_circle.global_rotation = xr_camera.global_rotation
-		frost_breath.global_position = blow_origin
-		frost_breath.global_rotation = xr_camera.global_rotation
+		blow_magic_circle.global_transform = Transform3D(
+			circle_transform.basis * Basis.from_scale(_circle_base_scale),
+			circle_transform.origin
+		)
+		frost_breath.global_position = circle_transform.origin
+		if xr_camera:
+			frost_breath.global_rotation = xr_camera.global_rotation
 			
-		if peak_db >= blow_threshold_db:
-			spell_activated.emit(true)
-		else:
-			spell_activated.emit(false)
+		spell_activated.emit(_update_blow_state(delta, peak_db))
 	else:
+		_blow_hold_time = 0.0
 		blow_magic_circle.visible = false
 		spell_activated.emit(false)
 
 
-func get_ok_circle_midpoint(hand_index: int) -> Vector3:
+func _find_spectrum_analyzer() -> AudioEffectSpectrumAnalyzerInstance:
+	if mic_bus_idx < 0:
+		return null
+	for i in AudioServer.get_bus_effect_count(mic_bus_idx):
+		if AudioServer.get_bus_effect(mic_bus_idx, i) is AudioEffectSpectrumAnalyzer:
+			return AudioServer.get_bus_effect_instance(mic_bus_idx, i)
+	return null
+
+
+func _update_blow_state(delta: float, peak_db: float) -> bool:
+	var raw_blowing := peak_db >= blow_threshold_db
+	if raw_blowing and spectrum:
+		var low := spectrum.get_magnitude_for_frequency_range(
+			20.0, 95.0, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_AVERAGE
+		).length()
+		var voice := spectrum.get_magnitude_for_frequency_range(
+			250.0, 2000.0, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_AVERAGE
+		).length()
+		var high := spectrum.get_magnitude_for_frequency_range(
+			2800.0, 7000.0, AudioEffectSpectrumAnalyzerInstance.MAGNITUDE_AVERAGE
+		).length()
+		var ratio := (low + high) / maxf(voice, 0.00001)
+		raw_blowing = ratio >= min_blow_ratio
+
+	if raw_blowing:
+		_blow_hold_time = minf(_blow_hold_time + delta, blow_confirm_time)
+	else:
+		_blow_hold_time = 0.0
+
+	return _blow_hold_time >= blow_confirm_time
+
+
+const OK_GESTURE_JOINTS := [
+	XRHandTracker.HAND_JOINT_WRIST,
+	XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_THUMB_METACARPAL,
+	XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_THUMB_PHALANX_DISTAL,
+	XRHandTracker.HAND_JOINT_THUMB_TIP,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_DISTAL,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP,
+]
+
+
+func _get_hand_tracker(hand_index: int) -> XRHandTracker:
 	var tracker_path := &"/user/hand_tracker/left" \
 		if hand_index == 0 else &"/user/hand_tracker/right"
 	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
+	if not tracker or not tracker.has_tracking_data:
+		return null
+	return tracker
 
+
+func _get_xr_origin_transform() -> Transform3D:
+	var node: Node = xr_camera if xr_camera else self
+	while node:
+		if node is XROrigin3D:
+			return (node as XROrigin3D).global_transform
+		node = node.get_parent()
+	return Transform3D.IDENTITY
+
+
+func _joint_origin(tracker: XRHandTracker, joint: XRHandTracker.HandJoint) -> Vector3:
+	return tracker.get_hand_joint_transform(joint).origin
+
+
+func get_ok_circle_transform(hand_index: int) -> Transform3D:
+	var tracker := _get_hand_tracker(hand_index)
 	if not tracker:
-		return Vector3.ZERO
+		return Transform3D.IDENTITY
 
-	var thumb_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_THUMB_TIP
-	).origin
-	var index_metacarpal := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL
-	).origin
+	var origin_xform := _get_xr_origin_transform()
+	var thumb_prox := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL)
+	var thumb_dist := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_DISTAL)
+	var thumb_tip := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_TIP)
+	var index_prox := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL)
+	var index_inter := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE)
+	var index_tip := origin_xform * _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP)
 
-	return thumb_tip.lerp(index_metacarpal, 0.5)
+	# Four cardinal points around the finger loop: touching tips (front),
+	# base knuckles (back), index middle joint (top), and thumb middle joint (bottom).
+	var front := (thumb_tip + index_tip) * 0.5
+	var back := (index_prox + thumb_prox) * 0.5
+	var top := index_inter
+	var bottom := thumb_dist
 
+	var center := (front + back + top + bottom) * 0.25
 
-func get_ok_circle_normal(hand_index: int, circle_center: Vector3) -> Vector3:
-	var tracker_path := &"/user/hand_tracker/left" \
-		if hand_index == 0 else &"/user/hand_tracker/right"
-	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
-
-	if not tracker or not tracker.has_tracking_data:
-		return Vector3.ZERO
-
-	var thumb_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_THUMB_TIP
-	).origin
-	var index_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP
-	).origin
-	var index_metacarpal := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_METACARPAL
-	).origin
-
-	# The three points describe the plane of the OK opening.
-	var thumb_edge := thumb_tip - circle_center
-	var index_edge := index_tip - circle_center
-	var knuckle_edge := index_metacarpal - circle_center
-	var normal := thumb_edge.cross(index_edge)
+	# Compute the plane of the finger circle from its two crossing diameters.
+	var across := front - back
+	var up := top - bottom
+	var normal := across.cross(up)
+	if hand_index == 1:
+		normal = -normal
 	if normal.length_squared() < 0.000001:
-		normal = thumb_edge.cross(knuckle_edge)
-	if normal == Vector3.ZERO:
-		return Vector3.ZERO
+		return Transform3D(Basis.IDENTITY, center)
 
-	var camera := get_viewport().get_camera_3d()
-	if camera:
-		var toward_camera := camera.global_position - circle_center
-		if toward_camera.dot(normal) < 0.0:
-			normal = -normal
+	var z_axis := normal.normalized()
+	var y_axis := up.normalized()
+	var x_axis := y_axis.cross(z_axis)
 
-	return normal.normalized()
+	return Transform3D(Basis(x_axis, y_axis, z_axis), center)
 
 
-func is_ok_gesture(hand: int) -> bool:
-	var tracker_path := &"/user/hand_tracker/left" \
-		if hand == 0 else &"/user/hand_tracker/right"
-
-	var tracker: XRHandTracker = XRServer.get_tracker(tracker_path)
-	if not tracker or not tracker.has_tracking_data:
+func is_ok_gesture(hand_index: int) -> bool:
+	var tracker := _get_hand_tracker(hand_index)
+	if not tracker:
 		return false
 
-	var wrist := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_WRIST
-	).origin
+	for joint in OK_GESTURE_JOINTS:
+		if not (tracker.get_hand_joint_flags(joint) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
+			return false
 
-	var thumb_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_THUMB_TIP
-	).origin
+	var wrist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_WRIST)
+	var middle_knuckle := _joint_origin(tracker, XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL)
 
-	var index_tip := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP
-	).origin
+	var thumb_meta := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_METACARPAL)
+	var thumb_prox := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL)
+	var thumb_dist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_DISTAL)
+	var thumb_tip := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_TIP)
 
-	var middle_metacarpal := tracker.get_hand_joint_transform(
-		XRHandTracker.HAND_JOINT_MIDDLE_FINGER_METACARPAL
-	).origin
+	var index_prox := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL)
+	var index_inter := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_INTERMEDIATE)
+	var index_dist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_DISTAL)
+	var index_tip := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP)
 
-	# Relative scale makes the threshold independent of hand size.
-	var hand_size := wrist.distance_to(middle_metacarpal)
-	var thumb_index_distance := thumb_tip.distance_to(index_tip)
+	# 1. Tips must be touching (scaled by palm length so it adapts to hand size).
+	var palm_length := wrist.distance_to(middle_knuckle)
+	if thumb_tip.distance_to(index_tip) > palm_length * tip_touch_ratio:
+		return false
 
-	# 25% of hand length; adjust after testing on your headset.
-	return thumb_index_distance < hand_size * 0.25
+	# 2. Thumb and index must both be at least half curled to form a circle.
+	var index_curl_deg := rad_to_deg((index_inter - index_prox).angle_to(index_tip - index_dist))
+	var thumb_curl_deg := rad_to_deg((thumb_prox - thumb_meta).angle_to(thumb_tip - thumb_dist))
+
+	return index_curl_deg >= min_index_curl_deg and thumb_curl_deg >= min_thumb_curl_deg
 
 
 	
