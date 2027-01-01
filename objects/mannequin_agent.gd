@@ -355,6 +355,13 @@ func _ready() -> void:
 	if debug_logs:
 		NobodyWho.set_log_level("DEBUG")
 
+	# Wait until the player starts the game if a MenuManager is active.
+	var menu_manager := get_tree().get_first_node_in_group(&"menu_manager") as MenuManager
+	if menu_manager != null and not menu_manager.has_started():
+		await menu_manager.game_started
+		if not is_inside_tree():
+			return
+
 	# Frozen in ice: he stops talking at once.
 	var elements := get_node_or_null("../Elements")
 	if elements != null and elements.has_signal("frozen"):
