@@ -384,5 +384,35 @@ func _physics_process(delta : float) -> void:
 	was_pickup_pressed = pickup_pressed
 
 
+# Lets AttractSpell hand a pulled object to this handler when the user is
+# already gripping as it arrives (the normal pickup path is edge-triggered).
+func grab_if_gripping(body : PickupAbleBody3D) -> bool:
+	if picked_up_body or not was_pickup_pressed or not is_instance_valid(body) or body.is_picked_up():
+		return false
+	picked_up_body = body
+	_held_min_for = body
+	_held_min_straightness = 1.0
+	body.pick_up(self)
+	if _is_sword(body):
+		sword_taken.emit(body)
+	return true
+
+
+## Clears references to a held body before it is deleted externally (e.g. consumed by a lock).
+func clear_held_body(body : PickupAbleBody3D) -> void:
+	if picked_up_body != body:
+		return
+	if body.closest_areas.has(self):
+		body.remove_is_closest(self)
+	if closest_body == body:
+		closest_body = null
+	body.picked_up_by = null
+	picked_up_body = null
+	_held_min_for = null
+	_held_min_straightness = 1.0
+	_release_for = 0.0
+	_tracking_lost_for = 0.0
+
+
 func _is_sword(body: PickupAbleBody3D) -> bool:
 	return body != null and body.get_node_or_null("SwordFire") != null

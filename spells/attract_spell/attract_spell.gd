@@ -3,14 +3,14 @@ extends Node3D
 
 ## Telekinetic attract spell for one hand:
 ## 1. Curl just your fingertips (knuckles open, not a fist) to cast an aiming ray.
-## 2. When the ray hits a RigidBody3D or Mannequin, it sticks to the center of
-##    the hit shape (e.g. the sword handle or drawer handle) and saves the
-##    initial hand-to-object distance.
-## 3. The link acts like a rubber band: moving your hand pulls the object so it
-##    keeps that saved distance (or closer), and yanking your hand gives it an
-##    extra pull impulse.
-## 4. The link breaks if stretched too far (e.g. object is stuck) or if your
-##    hand leaves the curled-fingertip pose.
+## 2. When the ray hits a RigidBody3D or Mannequin, it links to the hit shape.
+## 3. Pull your hand back:
+##    - Free RigidBody3D (sword, key, etc.): smoothly tweens its grip/handle
+##      directly into your hand with a slight upward arc so it is easy to grab.
+##    - DrawerObject: slides physically along its rail via rubber-band + yank.
+##    - Mannequin: fires attract projectiles so it tilts toward you.
+## 4. Leaving the pose drops an unpulled link (or hovers a pulled object briefly
+##    so you have time to close your fist and catch it).
 ##
 ## Instance once per hand under XROrigin3D (hand = 0 for Left, hand = 1 for Right).
 
@@ -30,34 +30,40 @@ const FINGER_CHAINS := [
 @export_enum("Left", "Right") var hand : int = 0
 
 @export_group("Gesture Detection")
-## Minimum dot(metacarpal, proximal) so knuckles stay open (filters out fists, ~0.0-0.45).
+## Minimum dot(metacarpal, proximal) so knuckles stay open (filters out fists).
 @export_range(0.0, 1.0) var min_knuckle_open_dot : float = 0.90
-## Maximum dot(proximal, tip) so fingertips are clearly curled (filters out open hands, ~0.75-0.98).
+## Maximum dot(proximal, tip) so fingertips are clearly curled (filters out open hands).
 @export_range(-1.0, 1.0) var max_tip_curl_dot : float = 0.15
 ## Aim along the palm normal (Force pull) or along the fingers (palm-up beckon).
 @export_enum("Palm Normal", "Fingers Forward") var aim_mode : int = 0
 @export var flip_palm_normal : bool = false
 
-@export_group("Rubber Band Link")
+@export_group("Object Pull Tween")
 @export var max_range : float = 20.0
-## How far (meters) past the initial saved distance the link can stretch before snapping.
-@export var max_stretch_distance : float = 1.2
-## Brief pause (seconds) after a link snaps before the ray can stick again.
-@export var snap_relink_cooldown : float = 0.35
-## Spring stiffness pulling the object back when stretched past its saved distance.
-@export var spring_stiffness : float = 100.0
-## Damping along the link so the object follows hand movement smoothly without bouncing.
-@export var spring_damping : float = 8.0
-## Maximum acceleration (m/s^2) from the rubber-band spring.
-@export var max_spring_accel : float = 100.0
-## Hand pull speed (m/s) away from the object that counts as a yank.
-@export var yank_speed_threshold : float = 0.5
-## Extra impulse strength applied when yanking your hand.
-@export var yank_impulse_strength : float = 18.0
-## Angular damping while linked so pulling an off-center handle doesn't spin wildly.
-@export var link_angular_damping : float = 4.0
+## Hand pull speed (m/s) away from the object that triggers flying it to your hand.
+@export var pull_speed_threshold : float = 0.35
+## Pulling your hand back this far (m) past the saved link distance also triggers the pull.
+@export var pull_stretch_threshold : float = 0.15
+## Average flight speed (m/s) used to compute tween duration from distance.
+@export var pull_fly_speed : float = 3.5
+## Flight duration bounds (seconds).
+@export var min_pull_duration : float = 0.3
+@export var max_pull_duration : float = 0.9
+## Upward arc as a fraction of distance (helps clear drawers/tables), clamped to pull_max_arc.
+@export var pull_arc_ratio : float = 0.12
+@export var pull_max_arc : float = 0.45
+## Extra time (seconds) the object hovers at your palm after leaving the pose so you can catch it.
+@export var catch_hover_duration : float = 0.8
 
-@export_group("Mannequin Projectile")
+@export_group("Drawer & Mannequin")
+## How far (m) past the saved link distance a drawer/mannequin link can stretch before snapping.
+@export var max_stretch_distance : float = 1.2
+@export var snap_relink_cooldown : float = 0.35
+@export var spring_stiffness : float = 100.0
+@export var spring_damping : float = 8.0
+@export var max_spring_accel : float = 100.0
+@export var yank_speed_threshold : float = 0.5
+@export var yank_impulse_strength : float = 18.0
 @export var min_dummy_pull_speed : float = 0.05
 @export var projectile_cooldown : float = 0.05
 
@@ -66,13 +72,29 @@ const FINGER_CHAINS := [
 @onready var aim_line : MeshInstance3D = get_node_or_null(^"AimLine")
 @onready var hand_light : OmniLight3D = get_node_or_null(^"HandLight")
 
-var _linked_target : Node3D = null  # Currently linked RigidBody3D or Mannequin
-var _linked_anchor : Node3D = null  # Hit shape node (center of that part/handle)
-var _rest_distance : float = 0.0    # Saved distance when the ray first stuck
+# Link state (while aiming/holding a target before pulling a free object).
+var _target : Node3D = null
+var _anchor_local : Vector3 = Vector3.ZERO
+var _rest_distance : float = 0.0
 var _relink_timer : float = 0.0
 var _projectile_timer : float = 0.0
 var _has_prev_palm : bool = false
 var _prev_palm_pos : Vector3 = Vector3.ZERO
+
+# Active tween-to-hand state (free RigidBody3D only).
+var _pulling_body : RigidBody3D = null
+var _pull_tween : Tween = null
+var _pull_t : float = 0.0
+var _pull_start_pos : Vector3 = Vector3.ZERO
+var _pull_anchor_local : Vector3 = Vector3.ZERO
+var _pull_arc_height : float = 0.0
+var _hover_timer : float = 0.0
+var _last_palm_pos : Vector3 = Vector3.ZERO
+var _saved_freeze_mode : RigidBody3D.FreezeMode = RigidBody3D.FREEZE_MODE_STATIC
+
+
+func _exit_tree() -> void:
+	_finish_pull(true)
 
 
 func _physics_process(delta : float) -> void:
@@ -81,6 +103,12 @@ func _physics_process(delta : float) -> void:
 
 	var tracker_name : StringName = &"/user/hand_tracker/left" if hand == 0 else &"/user/hand_tracker/right"
 	var hand_tracker : XRHandTracker = XRServer.get_tracker(tracker_name)
+
+	# Keep driving an active pull-to-hand tween even if the user relaxes or closes their fist.
+	if _pulling_body != null:
+		_update_pull_tween(hand_tracker, delta)
+		return
+
 	if not hand_tracker or not hand_tracker.has_tracking_data or _is_hand_busy():
 		_clear()
 		return
@@ -90,11 +118,8 @@ func _physics_process(delta : float) -> void:
 		_clear()
 		return
 
-	# Track palm position and hand velocity.
 	var palm_pos : Vector3 = joints[XRHandTracker.HAND_JOINT_PALM]
-	var hand_vel : Vector3 = Vector3.ZERO
-	if _has_prev_palm and delta > 0.0001:
-		hand_vel = (palm_pos - _prev_palm_pos) / delta
+	var hand_vel : Vector3 = (palm_pos - _prev_palm_pos) / delta if (_has_prev_palm and delta > 0.0001) else Vector3.ZERO
 	_prev_palm_pos = palm_pos
 	_has_prev_palm = true
 
@@ -102,50 +127,57 @@ func _physics_process(delta : float) -> void:
 		hand_light.visible = true
 		hand_light.global_position = palm_pos
 
-	# Drop the link if the target was freed, frozen, or grabbed directly by a hand.
-	if not _is_link_valid():
+	if not _is_target_valid():
 		_unlink()
 
 	var aim_dir : Vector3 = _get_aim_direction(joints)
 	var aim_end : Vector3 = palm_pos + aim_dir * max_range
 
-	# When nothing is linked yet, cast the ray to find a target to stick to.
-	if _linked_target == null:
+	# Cast aiming ray to lock onto a target when not linked yet.
+	if _target == null:
 		ray_cast.global_position = palm_pos
 		ray_cast.target_position = aim_dir * max_range
 		ray_cast.force_raycast_update()
-
 		if ray_cast.is_colliding():
 			aim_end = ray_cast.get_collision_point()
 			if _relink_timer <= 0.0:
-				_try_stick_to_collider(ray_cast.get_collider(), ray_cast.get_collider_shape(), palm_pos)
+				_try_link(ray_cast.get_collider(), ray_cast.get_collider_shape(), palm_pos)
 
-	# Process the active rubber-band link (may snap if stretched too far).
-	if _linked_target != null:
-		var anchor_pos : Vector3 = _linked_anchor.global_position
+	# Process the active link.
+	if _target != null:
+		var anchor_pos : Vector3 = _target.to_global(_anchor_local)
 		var to_hand : Vector3 = palm_pos - anchor_pos
-		var current_dist : float = to_hand.length()
-		var stretch : float = current_dist - _rest_distance
+		var dist : float = to_hand.length()
+		var stretch : float = dist - _rest_distance
+		var pull_dir : Vector3 = to_hand / maxf(dist, 0.001)
+		var hand_pull_speed : float = hand_vel.dot(pull_dir)
 
+		# Free RigidBody3D: trigger the tween-to-hand when pulled back.
+		if _target is RigidBody3D and not (_target is DrawerObject):
+			if hand_pull_speed > pull_speed_threshold or stretch > pull_stretch_threshold:
+				_start_pull_tween(_target as RigidBody3D, palm_pos)
+				return
+			if aim_line:
+				aim_line.visible = false
+			_update_line(beam, palm_pos, anchor_pos)
+			return
+
+		# Drawer and Mannequin: rubber-band link (snaps if stretched too far).
 		if stretch > max_stretch_distance:
-			# Stretched too far (e.g. object is stuck): snap the rubber band!
 			_unlink()
 			_relink_timer = snap_relink_cooldown
 		else:
-			var pull_dir : Vector3 = to_hand / maxf(current_dist, 0.001)
-			if _linked_target is RigidBody3D:
-				_pull_linked_body(_linked_target, anchor_pos, pull_dir, stretch, hand_vel, delta)
-			elif _linked_target is Mannequin:
-				if hand_vel.dot(pull_dir) > min_dummy_pull_speed and _projectile_timer <= 0.0:
-					_fire_attract_projectile(palm_pos, -pull_dir)
-					_projectile_timer = projectile_cooldown
+			if _target is DrawerObject:
+				_pull_drawer(_target as DrawerObject, pull_dir, stretch, hand_vel, delta)
+			elif _target is Mannequin and hand_pull_speed > min_dummy_pull_speed and _projectile_timer <= 0.0:
+				_fire_attract_projectile(palm_pos, -pull_dir)
+				_projectile_timer = projectile_cooldown
 
 			if aim_line:
 				aim_line.visible = false
 			_update_line(beam, palm_pos, anchor_pos)
 			return
 
-	# Not linked: show the thin aiming line instead of the thick beam.
 	beam.visible = false
 	if aim_line:
 		_update_line(aim_line, palm_pos, aim_end)
@@ -153,49 +185,67 @@ func _physics_process(delta : float) -> void:
 
 # ---- Link management ---------------------------------------------------------
 
-func _try_stick_to_collider(collider : Object, shape_index : int, palm_pos : Vector3) -> void:
+func _try_link(collider : Object, shape_index : int, palm_pos : Vector3) -> void:
 	var target : Node3D = null
-	if collider is AttractArea3D:
-		target = (collider as AttractArea3D).get_target_body()
+	var hit_area : AttractArea3D = collider as AttractArea3D
+
+	# Resolve AttractArea3D helpers to their linked body so big aim zones grab the item.
+	if hit_area:
+		target = hit_area.get_target_body()
 	elif collider is RigidBody3D or collider is Mannequin:
 		target = collider as Node3D
 
 	if target == null:
 		return
-	if target is RigidBody3D:
-		if target.freeze or (target is PickupAbleBody3D and target.is_picked_up()):
-			return
 
-	_linked_target = target
-	_linked_anchor = _get_hit_shape_node(collider as CollisionObject3D, shape_index)
-	_rest_distance = palm_pos.distance_to(_linked_anchor.global_position)
+	if target is RigidBody3D:
+		if _is_blocked_by_freeze(target) or (target is PickupAbleBody3D and target.is_picked_up()):
+			return
+		if target is DrawerObject:
+			var anchor_source : CollisionObject3D = hit_area if hit_area else (target as CollisionObject3D)
+			_anchor_local = target.to_local(_get_hit_shape_node(anchor_source, shape_index).global_position)
+		else:
+			_anchor_local = _get_grab_anchor_local(target, -1 if hit_area else shape_index)
+	else:
+		_anchor_local = _get_hit_shape_local(target as CollisionObject3D, shape_index)
+
+	_target = target
+	_rest_distance = palm_pos.distance_to(_target.to_global(_anchor_local))
+
+
+func _is_blocked_by_freeze(body : RigidBody3D) -> bool:
+	if not body.freeze:
+		return false
+	# Allow pulling objects explicitly meant to start suspended in place.
+	return not (body is PickupAbleBody3D and body.start_frozen_for_pull)
 
 
 # Returns the exact CollisionShape3D node that the ray hit (centered on that
 # part, such as HandleShape on the sword or handle_col on the drawer).
 func _get_hit_shape_node(body : CollisionObject3D, shape_index : int) -> Node3D:
-	var owner_id : int = body.shape_find_owner(shape_index)
-	if owner_id != -1:
-		var shape_node := body.shape_owner_get_owner(owner_id) as Node3D
-		if shape_node:
-			return shape_node
+	if shape_index >= 0:
+		var owner_id : int = body.shape_find_owner(shape_index)
+		if owner_id != -1:
+			var shape_node := body.shape_owner_get_owner(owner_id) as Node3D
+			if shape_node:
+				return shape_node
 	return body
 
 
-func _is_link_valid() -> bool:
-	if not is_instance_valid(_linked_target) or not is_instance_valid(_linked_anchor):
+func _is_target_valid() -> bool:
+	if not is_instance_valid(_target):
 		return false
-	if _linked_target is RigidBody3D:
-		if _linked_target.freeze:
+	if _target is RigidBody3D:
+		if _is_blocked_by_freeze(_target):
 			return false
-		if _linked_target is PickupAbleBody3D and _linked_target.is_picked_up():
+		if _target is PickupAbleBody3D and _target.is_picked_up():
 			return false
 	return true
 
 
 func _unlink() -> void:
-	_linked_target = null
-	_linked_anchor = null
+	_target = null
+	_anchor_local = Vector3.ZERO
 	_rest_distance = 0.0
 
 
@@ -209,19 +259,129 @@ func _clear() -> void:
 		hand_light.visible = false
 
 
-# ---- Rubber-band & yank physics ----------------------------------------------
+# ---- Object pull-to-hand tween -----------------------------------------------
 
-func _pull_linked_body(body : RigidBody3D, anchor_pos : Vector3, pull_dir : Vector3, stretch : float, hand_vel : Vector3, delta : float) -> void:
+func _start_pull_tween(body : RigidBody3D, palm_pos : Vector3) -> void:
+	_pull_anchor_local = _anchor_local
+	_pull_start_pos = body.to_global(_pull_anchor_local)
+	_last_palm_pos = palm_pos
+	_hover_timer = 0.0
+	_unlink()
+
+	if body is PickupAbleBody3D and body.tween:
+		body.tween.kill()
+		body.tween = null
+
+	_saved_freeze_mode = body.freeze_mode
+	body.linear_velocity = Vector3.ZERO
+	body.angular_velocity = Vector3.ZERO
+	body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	body.freeze = true
+	_pulling_body = body
+
+	var start_dist : float = _pull_start_pos.distance_to(palm_pos)
+	_pull_arc_height = clampf(start_dist * pull_arc_ratio, 0.0, pull_max_arc)
+	var duration : float = clampf(start_dist / maxf(pull_fly_speed, 0.1), min_pull_duration, max_pull_duration)
+
+	if _pull_tween:
+		_pull_tween.kill()
+	_pull_t = 0.0
+	_pull_tween = create_tween()
+	_pull_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_pull_tween.set_trans(Tween.TRANS_CUBIC)
+	_pull_tween.set_ease(Tween.EASE_IN_OUT)
+	_pull_tween.tween_property(self, ^"_pull_t", 1.0, duration)
+
+	if aim_line:
+		aim_line.visible = false
+	_update_line(beam, palm_pos, _pull_start_pos)
+
+
+func _update_pull_tween(hand_tracker : XRHandTracker, delta : float) -> void:
+	if not is_instance_valid(_pulling_body):
+		_finish_pull(false)
+		return
+	if _pulling_body is PickupAbleBody3D and _pulling_body.is_picked_up():
+		_finish_pull(false)
+		return
+	if _is_hand_busy():
+		_finish_pull(true)
+		return
+
+	# Read the live palm position directly from the hand tracker.
+	var joints : Dictionary = _read_joints_world(hand_tracker) if (hand_tracker and hand_tracker.has_tracking_data) else {}
+	var palm_pos : Vector3 = joints[XRHandTracker.HAND_JOINT_PALM] if not joints.is_empty() else _last_palm_pos
+	_last_palm_pos = palm_pos
+
+	if aim_line:
+		aim_line.visible = false
+	if hand_light:
+		hand_light.visible = true
+		hand_light.global_position = palm_pos
+
+	var anchor_offset : Vector3 = _pulling_body.global_basis * _pull_anchor_local
+	var desired_anchor : Vector3 = palm_pos
+
+	if _pull_t < 1.0:
+		# Smoothly glide along a slight upward arc to the live palm position.
+		desired_anchor = _pull_start_pos.lerp(palm_pos, _pull_t) + Vector3.UP * sin(_pull_t * PI) * _pull_arc_height
+		_pulling_body.global_position = desired_anchor - anchor_offset
+		_update_line(beam, palm_pos, desired_anchor)
+	else:
+		# Arrived: hover gently at the palm so the user can close their fist.
+		beam.visible = false
+		_pulling_body.global_position = _pulling_body.global_position.lerp(palm_pos - anchor_offset, clampf(20.0 * delta, 0.0, 1.0))
+
+	# Allow catching mid-flight or while hovering if the user is already gripping.
+	var handler : PickupHandler3D = _get_pickup_handler()
+	if handler and _pulling_body is PickupAbleBody3D:
+		var catch_dist : float = handler.detect_range + 0.05
+		if (_pull_t >= 1.0 or desired_anchor.distance_to(palm_pos) <= catch_dist) and handler.grab_if_gripping(_pulling_body):
+			_finish_pull(false)
+			return
+
+	# Wait until the tween ends and the user relaxes, then give a brief catch window.
+	if _pull_t >= 1.0 and (joints.is_empty() or not _is_tip_curl_pose(joints)):
+		_hover_timer += delta
+		if _hover_timer >= catch_hover_duration:
+			_finish_pull(true)
+			_relink_timer = snap_relink_cooldown
+
+
+func _finish_pull(unfreeze : bool) -> void:
+	if _pull_tween:
+		_pull_tween.kill()
+		_pull_tween = null
+
+	if is_instance_valid(_pulling_body):
+		_pulling_body.freeze_mode = _saved_freeze_mode
+		var picked_up : bool = _pulling_body is PickupAbleBody3D and _pulling_body.is_picked_up()
+		if unfreeze and not picked_up:
+			_pulling_body.linear_velocity = Vector3.ZERO
+			_pulling_body.angular_velocity = Vector3.ZERO
+			_pulling_body.freeze = false
+			_pulling_body.sleeping = false
+
+	_pulling_body = null
+	_pull_t = 0.0
+	_hover_timer = 0.0
+	_has_prev_palm = false
+	beam.visible = false
+	if aim_line:
+		aim_line.visible = false
+	if hand_light:
+		hand_light.visible = false
+
+
+# ---- Drawer & mannequin helpers ----------------------------------------------
+
+func _pull_drawer(drawer : DrawerObject, pull_dir : Vector3, stretch : float, hand_vel : Vector3, delta : float) -> void:
 	var dv_mag : float = 0.0
 
-	# 1. Rubber-band tension: only pulls when stretched past _rest_distance
-	#    (when closer than _rest_distance, the band is slack).
 	if stretch > 0.0:
-		var rel_speed : float = (hand_vel - body.linear_velocity).dot(pull_dir)
-		var accel : float = clampf(stretch * spring_stiffness + rel_speed * spring_damping, 0.0, max_spring_accel)
-		dv_mag += accel * delta
+		var rel_speed : float = (hand_vel - drawer.linear_velocity).dot(pull_dir)
+		dv_mag += clampf(stretch * spring_stiffness + rel_speed * spring_damping, 0.0, max_spring_accel) * delta
 
-	# 2. Yank impulse: a sharp tug of the hand gives an extra inward kick.
 	var hand_pull_speed : float = hand_vel.dot(pull_dir)
 	if hand_pull_speed > yank_speed_threshold:
 		dv_mag += (hand_pull_speed - yank_speed_threshold) * yank_impulse_strength * delta
@@ -229,19 +389,9 @@ func _pull_linked_body(body : RigidBody3D, anchor_pos : Vector3, pull_dir : Vect
 	if dv_mag <= 0.0:
 		return
 
-	body.sleeping = false
-
-	# Drawer slides strictly along its rail axis.
-	if body is DrawerObject:
-		var axis : Vector3 = (body.global_basis * body.slide_axis_local).normalized()
-		body.apply_central_impulse(axis * pull_dir.dot(axis) * dv_mag * body.mass)
-		return
-
-	# Free RigidBody3D: pull at the stuck shape's center (e.g. sword handle)
-	# and gently damp spin so it swings smoothly handle-first towards the hand.
-	var world_offset : Vector3 = anchor_pos - body.global_position
-	body.apply_impulse(pull_dir * dv_mag * body.mass, world_offset)
-	body.angular_velocity = body.angular_velocity.lerp(Vector3.ZERO, clampf(link_angular_damping * delta, 0.0, 1.0))
+	drawer.sleeping = false
+	var axis : Vector3 = (drawer.global_basis * drawer.slide_axis_local).normalized()
+	drawer.apply_central_impulse(axis * pull_dir.dot(axis) * dv_mag * drawer.mass)
 
 
 func _fire_attract_projectile(spawn_pos : Vector3, dir : Vector3) -> void:
@@ -253,7 +403,27 @@ func _fire_attract_projectile(spawn_pos : Vector3, dir : Vector3) -> void:
 	proj.global_position = spawn_pos
 
 
-# ---- Visuals, hand pose & aiming ---------------------------------------------
+# ---- Anchor, visuals, hand pose & helpers ------------------------------------
+
+func _get_grab_anchor_local(body : RigidBody3D, shape_index : int) -> Vector3:
+	var grip := body.get_node_or_null(^"GripPoint") as Node3D
+	if grip:
+		return body.to_local(grip.global_position)
+	if body is PickupAbleBody3D and not body._grabbable_shape_nodes.is_empty():
+		return body.to_local(body._grabbable_shape_nodes[0].global_position)
+	return _get_hit_shape_local(body, shape_index)
+
+
+func _get_hit_shape_local(body : CollisionObject3D, shape_index : int) -> Vector3:
+	if shape_index < 0:
+		return Vector3.ZERO
+	var owner_id : int = body.shape_find_owner(shape_index)
+	if owner_id != -1:
+		var shape_node := body.shape_owner_get_owner(owner_id) as Node3D
+		if shape_node:
+			return body.to_local(shape_node.global_position)
+	return Vector3.ZERO
+
 
 func _update_line(line : MeshInstance3D, from_pos : Vector3, to_pos : Vector3) -> void:
 	var diff : Vector3 = to_pos - from_pos
@@ -311,10 +481,17 @@ func _get_aim_direction(joints : Dictionary) -> Vector3:
 	return normal
 
 
-func _is_hand_busy() -> bool:
+func _get_pickup_handler() -> PickupHandler3D:
 	for handler in get_tree().get_nodes_in_group(&"pickup_handlers"):
-		if handler.get_hand_index() == hand and handler.picked_up_body != null:
-			return true
+		if handler.get_hand_index() == hand:
+			return handler as PickupHandler3D
+	return null
+
+
+func _is_hand_busy() -> bool:
+	var handler : PickupHandler3D = _get_pickup_handler()
+	if handler and handler.picked_up_body != null:
+		return true
 	for detector in get_tree().get_nodes_in_group(&"finger_snap_detectors"):
 		if detector.hand == hand and detector.has_active_orb():
 			return true
