@@ -19,6 +19,14 @@ var _saved_modes : Dictionary = {}  # Node -> original process_mode
 var _started : bool = false
 
 
+func _enter_tree() -> void:
+	add_to_group(&"menu_manager")
+
+
+func has_started() -> bool:
+	return _started
+
+
 func _ready() -> void:
 	panel.play_pressed.connect(start_game)
 	# Deferred: the voice recognition is added to the tree with a deferred call.
